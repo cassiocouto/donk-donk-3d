@@ -1,0 +1,203 @@
+extends Node3D
+class_name Player
+## The player fighter. Handles movement, the auto-attack, HP with i-frames and
+## XP / levelling. Combat stats are plain vars so upgrades can mutate them
+## directly (see `src/data/upgrades.gd`). Reports changes to the play scene via
+## signals rather than reaching into the HUD.
+
+signal hp_changed(hp: float, max_hp: float)
+signal xp_changed(xp: int, to_level: int, level: int)
+signal leveled_up(pending: int)
+signal died
+
+# --- Mutable combat stats (seeded from Tuning) -----------------------------
+var max_hp: float = Tuning.PLAYER_MAX_HP
+var hp: float = Tuning.PLAYER_MAX_HP
+var move_speed: float = Tuning.PLAYER_MOVE_SPEED
+var pickup_radius: float = Tuning.PLAYER_PICKUP_RADIUS
+var damage: float = Tuning.PLAYER_DAMAGE
+var attack_cooldown: float = Tuning.PLAYER_ATTACK_COOLDOWN
+var projectile_speed: float = Tuning.PLAYER_PROJECTILE_SPEED
+var projectile_count: int = Tuning.PLAYER_PROJECTILE_COUNT
+var attack_range: float = Tuning.PLAYER_ATTACK_RANGE
+var pierce: int = Tuning.PLAYER_PIERCE
+
+# --- Progression -----------------------------------------------------------
+var level: int = 1
+var xp: int = 0
+var xp_to_level: int = Tuning.PLAYER_XP_TO_LEVEL
+
+var game: Node = null
+
+var _character: CharacterDef
+var _model_holder: Node3D
+var _anim: AnimationPlayer
+var _attack_t: float = 0.0
+var _iframes: float = 0.0
+var _knockback: Vector3 = Vector3.ZERO
+var _dead: bool = false
+var _walking: bool = false
+
+
+func setup(character: CharacterDef) -> void:
+	_character = character
+
+
+func _ready() -> void:
+	add_to_group("player")
+	if _character == null:
+		_character = Roster.default_character()
+
+	_model_holder = Node3D.new()
+	add_child(_model_holder)
+	var model_scene: PackedScene = load(_character.model_path())
+	if model_scene:
+		var model := model_scene.instantiate()
+		_model_holder.add_child(model)
+		_anim = model.get_node_or_null("AnimationPlayer")
+
+	# Emit initial state so the HUD initialises.
+	hp_changed.emit(hp, max_hp)
+	xp_changed.emit(xp, xp_to_level, level)
+
+
+func _physics_process(delta: float) -> void:
+	if _dead:
+		return
+	_iframes = maxf(0.0, _iframes - delta)
+	_handle_movement(delta)
+	_handle_attack(delta)
+
+
+# ---------------------------------------------------------------------------
+# Movement
+# ---------------------------------------------------------------------------
+
+func _handle_movement(delta: float) -> void:
+	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	var dir := Vector3(input.x, 0.0, input.y)
+
+	var vel := dir * move_speed + _knockback
+	global_position += vel * delta
+	global_position.y = 0.0
+	_knockback = _knockback.lerp(Vector3.ZERO, clampf(delta * 8.0, 0.0, 1.0))
+
+	# Clamp to the arena.
+	var lim := Tuning.ARENA_HALF_SIZE - 20.0
+	global_position.x = clampf(global_position.x, -lim, lim)
+	global_position.z = clampf(global_position.z, -lim, lim)
+
+	# Face + animate.
+	var moving := dir.length() > 0.05
+	if moving and _model_holder:
+		var target := global_position + dir
+		_model_holder.look_at(target, Vector3.UP)
+	_set_walking(moving)
+
+
+func _set_walking(walking: bool) -> void:
+	if walking == _walking:
+		return
+	_walking = walking
+	if _anim:
+		_anim.play(_character.walk_anim if walking else _character.idle_anim)
+
+
+func apply_knockback(force: Vector3) -> void:
+	_knockback += force
+
+
+# ---------------------------------------------------------------------------
+# Auto-attack
+# ---------------------------------------------------------------------------
+
+func _handle_attack(delta: float) -> void:
+	_attack_t = maxf(0.0, _attack_t - delta)
+	if _attack_t > 0.0:
+		return
+	var target := _nearest_enemy()
+	if target == null:
+		return
+	_attack_t = attack_cooldown
+	_fire_at(target.global_position)
+
+
+func _nearest_enemy() -> Node3D:
+	var best: Node3D = null
+	var best_d := attack_range * attack_range
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if not (e is Node3D):
+			continue
+		var d := global_position.distance_squared_to((e as Node3D).global_position)
+		if d < best_d:
+			best_d = d
+			best = e
+	return best
+
+
+func _fire_at(target_pos: Vector3) -> void:
+	var aim := target_pos - global_position
+	aim.y = 0.0
+	if aim.length() < 0.001:
+		return
+	aim = aim.normalized()
+	var base_angle := atan2(aim.x, aim.z)
+
+	# Fan the shots symmetrically around the aim direction.
+	var spread := deg_to_rad(Tuning.PLAYER_MULTISHOT_SPREAD)
+	var start := -spread * (projectile_count - 1) * 0.5
+	for i in projectile_count:
+		var angle := base_angle + start + spread * i
+		var dir := Vector3(sin(angle), 0.0, cos(angle))
+		if game and game.has_method("spawn_projectile"):
+			game.spawn_projectile(global_position + Vector3(0, 16, 0), dir, {
+				"speed": projectile_speed,
+				"damage": damage,
+				"knockback": Tuning.PROJECTILE_KNOCKBACK,
+				"pierce": pierce,
+			})
+
+
+# ---------------------------------------------------------------------------
+# Health
+# ---------------------------------------------------------------------------
+
+func take_damage(amount: float) -> void:
+	if _dead or _iframes > 0.0:
+		return
+	hp = maxf(0.0, hp - amount)
+	_iframes = Tuning.PLAYER_HURT_IFRAMES
+	hp_changed.emit(hp, max_hp)
+	if game and game.has_method("on_player_hurt"):
+		game.on_player_hurt()
+	if hp <= 0.0:
+		_die()
+
+
+func heal(amount: float) -> void:
+	hp = minf(max_hp, hp + amount)
+	hp_changed.emit(hp, max_hp)
+
+
+func _die() -> void:
+	if _dead:
+		return
+	_dead = true
+	died.emit()
+
+
+# ---------------------------------------------------------------------------
+# Progression
+# ---------------------------------------------------------------------------
+
+func gain_xp(amount: int) -> void:
+	xp += amount
+	var pending := 0
+	while xp >= xp_to_level:
+		xp -= xp_to_level
+		level += 1
+		xp_to_level = Tuning.next_xp_to_level(xp_to_level)
+		pending += 1
+	xp_changed.emit(xp, xp_to_level, level)
+	if pending > 0:
+		leveled_up.emit(pending)
