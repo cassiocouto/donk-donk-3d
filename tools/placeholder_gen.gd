@@ -1,0 +1,708 @@
+extends RefCounted
+class_name PlaceholderGen
+## Procedural placeholder asset generator — the heart of the tooling.
+##
+## Builds and SAVES every placeholder asset the game needs, purely from code:
+## low-poly animated character blockouts, an enemy blob, an XP gem, the arena
+## environment with scattered props, 2D portrait busts, a pixel wordmark logo
+## and an app icon. It reads the SAME `Roster` the game uses, so assets can
+## never drift from the data.
+##
+## Everything here uses only headless-safe APIs (mesh/resource assembly,
+## AnimationPlayer transform tracks, Image drawing, ResourceSaver) so it can run
+## both from the editor (via `tools/gen_placeholders.gd`) and one-command
+## headless (via `tools/gen_headless.gd`). It is idempotent: re-running
+## overwrites every output. Replace the files with real art later — just keep
+## the paths.
+
+const CHAR_DIR := "res://assets/characters/"
+const ENEMY_DIR := "res://assets/enemies/"
+const PROPS_DIR := "res://assets/props/"
+const ENV_DIR := "res://assets/env/"
+const UI_DIR := "res://assets/ui/"
+
+# --- World scale (1 unit ~= 1 old pixel; matches the gameplay tuning) -------
+const LEG_LEN := 12.0
+const TORSO_H := 12.0
+const TORSO_W := 14.0
+const TORSO_D := 9.0
+const HEAD_H := 9.0
+const ARM_LEN := 12.0
+const ARM_THICK := 4.0
+const LEG_THICK := 5.0
+
+
+static func generate_all() -> void:
+	_ensure_dirs()
+	print("[gen] generating character models + portraits...")
+	for def in Roster.all():
+		_build_character(def)
+		_build_portrait(def)
+	print("[gen] generating enemy, gem, props...")
+	_build_enemy()
+	_build_gem()
+	_build_tree()
+	_build_rock()
+	_build_crystal()
+	print("[gen] generating arena environment...")
+	_build_ground_texture()
+	_build_arena()
+	print("[gen] generating UI (logo + icon)...")
+	_build_logo()
+	_build_icon()
+	print("[gen] DONE. All placeholders regenerated.")
+
+
+static func _ensure_dirs() -> void:
+	for d in [CHAR_DIR, ENEMY_DIR, PROPS_DIR, ENV_DIR, UI_DIR]:
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(d))
+
+
+# ---------------------------------------------------------------------------
+# Small scene-building helpers
+# ---------------------------------------------------------------------------
+
+## Standard flat-ish material coloured from the palette.
+static func _mat(
+	color: Color, emission_energy: float = 0.0, emission_color: Color = Color.BLACK
+) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.roughness = 0.9
+	m.metallic = 0.0
+	m.metallic_specular = 0.15
+	if emission_energy > 0.0:
+		m.emission_enabled = true
+		m.emission = emission_color if emission_color != Color.BLACK else color
+		m.emission_energy_multiplier = emission_energy
+	return m
+
+
+static func _box(size: Vector3, mat: Material) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	mi.mesh = mesh
+	mi.material_override = mat
+	return mi
+
+
+## A flat translucent quad on the ground for a grounded contact-shadow look.
+static func _contact_shadow(radius: float) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var mesh := PlaneMesh.new()
+	mesh.size = Vector2(radius * 2.0, radius * 2.0)
+	mi.mesh = mesh
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0, 0, 0, 0.32)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = m
+	mi.position.y = 0.06
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
+## Add `child` under `parent` and set its owner to `scene_owner` so it survives
+## PackedScene.pack().
+static func _add(child: Node, parent: Node, scene_owner: Node) -> Node:
+	parent.add_child(child)
+	child.owner = scene_owner
+	return child
+
+
+static func _save_scene(root: Node, path: String) -> void:
+	var packed := PackedScene.new()
+	var err := packed.pack(root)
+	if err != OK:
+		push_error("[gen] pack failed for %s (%d)" % [path, err])
+		return
+	err = ResourceSaver.save(packed, path)
+	if err != OK:
+		push_error("[gen] save failed for %s (%d)" % [path, err])
+	root.free()
+
+
+# ---------------------------------------------------------------------------
+# Animation helpers
+# ---------------------------------------------------------------------------
+
+static func _new_anim(length: float) -> Animation:
+	var a := Animation.new()
+	a.length = length
+	a.loop_mode = Animation.LOOP_LINEAR
+	return a
+
+
+static func _pos_track(anim: Animation, path: String, times: Array, values: Array) -> void:
+	var t := anim.add_track(Animation.TYPE_POSITION_3D)
+	anim.track_set_path(t, NodePath(path))
+	for i in times.size():
+		anim.position_track_insert_key(t, times[i], values[i])
+
+
+static func _rotx_track(anim: Animation, path: String, times: Array, angles_deg: Array) -> void:
+	var t := anim.add_track(Animation.TYPE_ROTATION_3D)
+	anim.track_set_path(t, NodePath(path))
+	for i in times.size():
+		var q := Quaternion(Vector3(1, 0, 0), deg_to_rad(angles_deg[i]))
+		anim.rotation_track_insert_key(t, times[i], q)
+
+
+static func _roty_track(anim: Animation, path: String, times: Array, angles_deg: Array) -> void:
+	var t := anim.add_track(Animation.TYPE_ROTATION_3D)
+	anim.track_set_path(t, NodePath(path))
+	for i in times.size():
+		var q := Quaternion(Vector3(0, 1, 0), deg_to_rad(angles_deg[i]))
+		anim.rotation_track_insert_key(t, times[i], q)
+
+
+static func _scale_track(anim: Animation, path: String, times: Array, values: Array) -> void:
+	var t := anim.add_track(Animation.TYPE_SCALE_3D)
+	anim.track_set_path(t, NodePath(path))
+	for i in times.size():
+		anim.scale_track_insert_key(t, times[i], values[i])
+
+
+## Attach an AnimationPlayer with the given clips and autoplay the first.
+static func _make_anim_player(
+	root: Node, scene_owner: Node, clips: Dictionary, autoplay: String
+) -> AnimationPlayer:
+	var ap := AnimationPlayer.new()
+	ap.name = "AnimationPlayer"
+	var lib := AnimationLibrary.new()
+	for clip_name in clips:
+		lib.add_animation(clip_name, clips[clip_name])
+	ap.add_animation_library("", lib)
+	ap.autoplay = autoplay
+	_add(ap, root, scene_owner)
+	return ap
+
+
+# ---------------------------------------------------------------------------
+# A. Character model + idle/walk animations
+# ---------------------------------------------------------------------------
+
+static func _build_character(def: CharacterDef) -> void:
+	var root := Node3D.new()
+	root.name = def.id.capitalize()
+
+	var body_mat := _mat(def.body)
+	var skin_mat := _mat(def.skin)
+	var accent_mat := _mat(def.accent)
+
+	# Rig node holds the whole upper/lower body so we can bob it as one.
+	var rig := Node3D.new()
+	rig.name = "Rig"
+	_add(rig, root, root)
+
+	# Torso
+	var torso := _box(Vector3(TORSO_W, TORSO_H, TORSO_D), body_mat)
+	torso.name = "Torso"
+	torso.position = Vector3(0, LEG_LEN + TORSO_H * 0.5, 0)
+	_add(torso, rig, root)
+
+	# Accent belt stripe
+	var belt := _box(Vector3(TORSO_W + 0.4, 2.4, TORSO_D + 0.4), accent_mat)
+	belt.name = "Belt"
+	belt.position = Vector3(0, LEG_LEN + 2.2, 0)
+	_add(belt, rig, root)
+
+	# Head
+	var head := _box(Vector3(HEAD_H, HEAD_H, HEAD_H), skin_mat)
+	head.name = "Head"
+	head.position = Vector3(0, LEG_LEN + TORSO_H + HEAD_H * 0.5, 0)
+	_add(head, rig, root)
+
+	# Eyes (small dark quads facing -Z, the character's forward)
+	var eye_mat := _mat(def.outline)
+	for sx in [-1.0, 1.0]:
+		var eye := _box(Vector3(1.6, 1.6, 0.6), eye_mat)
+		eye.name = "Eye%s" % ("L" if sx < 0 else "R")
+		eye.position = Vector3(sx * 2.0, LEG_LEN + TORSO_H + HEAD_H * 0.5 + 0.5, -HEAD_H * 0.5)
+		_add(eye, rig, root)
+
+	# Shoulders (pivots) + arms
+	var shoulder_y := LEG_LEN + TORSO_H - 1.0
+	for side in [-1.0, 1.0]:
+		var sh := Node3D.new()
+		sh.name = "Shoulder%s" % ("L" if side < 0 else "R")
+		sh.position = Vector3(side * (TORSO_W * 0.5 + ARM_THICK * 0.5), shoulder_y, 0)
+		_add(sh, rig, root)
+		var arm := _box(Vector3(ARM_THICK, ARM_LEN, ARM_THICK), skin_mat)
+		arm.name = "Arm"
+		arm.position = Vector3(0, -ARM_LEN * 0.5, 0)
+		_add(arm, sh, root)
+
+	# Hips (pivots) + legs
+	for side in [-1.0, 1.0]:
+		var hip := Node3D.new()
+		hip.name = "Hip%s" % ("L" if side < 0 else "R")
+		hip.position = Vector3(side * 3.5, LEG_LEN, 0)
+		_add(hip, rig, root)
+		var leg := _box(Vector3(LEG_THICK, LEG_LEN, LEG_THICK), body_mat)
+		leg.name = "Leg"
+		leg.position = Vector3(0, -LEG_LEN * 0.5, 0)
+		_add(leg, hip, root)
+
+	# Contact shadow
+	var shadow := _contact_shadow(TORSO_W * 0.7)
+	shadow.name = "Shadow"
+	_add(shadow, root, root)
+
+	# --- Animations --------------------------------------------------------
+	var idle := _new_anim(1.0)
+	# gentle breathing bob + tiny arm sway
+	_pos_track(idle, "Rig", [0.0, 0.5, 1.0],
+		[Vector3(0, 0, 0), Vector3(0, 0.7, 0), Vector3(0, 0, 0)])
+	_rotx_track(idle, "Rig/ShoulderL", [0.0, 0.5, 1.0], [4, -2, 4])
+	_rotx_track(idle, "Rig/ShoulderR", [0.0, 0.5, 1.0], [-2, 4, -2])
+
+	var walk := _new_anim(0.6)
+	# two bobs per stride
+	_pos_track(walk, "Rig", [0.0, 0.15, 0.3, 0.45, 0.6],
+		[Vector3(0, 0, 0), Vector3(0, 1.2, 0), Vector3(0, 0, 0),
+		Vector3(0, 1.2, 0), Vector3(0, 0, 0)])
+	# alternating legs
+	_rotx_track(walk, "Rig/HipL", [0.0, 0.3, 0.6], [32, -32, 32])
+	_rotx_track(walk, "Rig/HipR", [0.0, 0.3, 0.6], [-32, 32, -32])
+	# arms swing opposite to legs
+	_rotx_track(walk, "Rig/ShoulderL", [0.0, 0.3, 0.6], [-28, 28, -28])
+	_rotx_track(walk, "Rig/ShoulderR", [0.0, 0.3, 0.6], [28, -28, 28])
+
+	_make_anim_player(root, root, {"idle": idle, "walk": walk}, "idle")
+
+	_save_scene(root, def.model_path())
+
+
+# ---------------------------------------------------------------------------
+# B. Portrait bust (2D pixel art, headless-safe)
+# ---------------------------------------------------------------------------
+
+static func _build_portrait(def: CharacterDef) -> void:
+	var size := 96
+	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+
+	# Backdrop panel (dark, rounded-ish via inset)
+	var bg := Color(0.10, 0.09, 0.13, 1.0)
+	_fill_rect(img, 6, 6, size - 12, size - 12, bg)
+
+	# Body/shoulders
+	_fill_rect(img, 20, 66, 56, 30, def.body)
+	# Neck
+	_fill_rect(img, 40, 58, 16, 12, def.skin)
+	# Head
+	_fill_rect(img, 30, 24, 36, 38, def.skin)
+	# Hair/hat accent band
+	_fill_rect(img, 28, 20, 40, 10, def.accent)
+	# Eyes
+	_fill_rect(img, 38, 40, 6, 6, def.outline)
+	_fill_rect(img, 52, 40, 6, 6, def.outline)
+	# Accent collar
+	_fill_rect(img, 34, 62, 28, 6, def.accent)
+
+	# Locked characters get an icy desaturated overlay + bars
+	if not def.unlocked:
+		_tint_rect(img, 6, 6, size - 12, size - 12, Color(0.5, 0.6, 0.75, 0.45))
+
+	# Outline the panel edge
+	_stroke_rect(img, 6, 6, size - 12, size - 12, def.outline)
+
+	img.save_png(ProjectSettings.globalize_path(def.portrait_path()))
+
+
+# ---------------------------------------------------------------------------
+# C. Enemy blob
+# ---------------------------------------------------------------------------
+
+static func _build_enemy() -> void:
+	var root := Node3D.new()
+	root.name = "Blob"
+
+	var body := MeshInstance3D.new()
+	body.name = "Body"
+	var sphere := SphereMesh.new()
+	sphere.radius = 10.0
+	sphere.height = 16.0  # squashed ellipsoid
+	sphere.radial_segments = 12
+	sphere.rings = 6
+	body.mesh = sphere
+	body.material_override = _mat(Color("#3a2450"))
+	body.position.y = 8.0
+	_add(body, root, root)
+
+	# Angry emissive eyes
+	var eye_mat := _mat(Color("#ff3020"), 3.0, Color("#ff3020"))
+	for sx in [-1.0, 1.0]:
+		var eye := MeshInstance3D.new()
+		eye.name = "Eye%s" % ("L" if sx < 0 else "R")
+		var es := SphereMesh.new()
+		es.radius = 1.8
+		es.height = 3.6
+		es.radial_segments = 8
+		es.rings = 4
+		eye.mesh = es
+		eye.material_override = eye_mat
+		eye.position = Vector3(sx * 3.2, 10.0, -8.0)
+		_add(eye, root, root)
+
+	var shadow := _contact_shadow(9.0)
+	shadow.name = "Shadow"
+	_add(shadow, root, root)
+
+	# Waddle: squash/stretch + tiny bob
+	var waddle := _new_anim(0.7)
+	_scale_track(waddle, "Body", [0.0, 0.35, 0.7],
+		[Vector3(1.0, 0.85, 1.0), Vector3(0.9, 1.15, 0.9), Vector3(1.0, 0.85, 1.0)])
+	_pos_track(waddle, "Body", [0.0, 0.35, 0.7],
+		[Vector3(0, 8, 0), Vector3(0, 9.5, 0), Vector3(0, 8, 0)])
+	_make_anim_player(root, root, {"waddle": waddle}, "waddle")
+
+	_save_scene(root, ENEMY_DIR + "blob.tscn")
+
+
+# ---------------------------------------------------------------------------
+# D. XP gem (faceted octahedron)
+# ---------------------------------------------------------------------------
+
+static func _octahedron(r: float, h: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var top := Vector3(0, h, 0)
+	var bot := Vector3(0, -h, 0)
+	var ring := [
+		Vector3(r, 0, 0), Vector3(0, 0, r), Vector3(-r, 0, 0), Vector3(0, 0, -r)
+	]
+	for i in 4:
+		var a: Vector3 = ring[i]
+		var b: Vector3 = ring[(i + 1) % 4]
+		# top cap
+		st.add_vertex(top)
+		st.add_vertex(a)
+		st.add_vertex(b)
+		# bottom cap
+		st.add_vertex(bot)
+		st.add_vertex(b)
+		st.add_vertex(a)
+	st.generate_normals()
+	return st.commit()
+
+
+static func _build_gem() -> void:
+	var root := Node3D.new()
+	root.name = "Gem"
+
+	var spinner := Node3D.new()
+	spinner.name = "Spinner"
+	spinner.position.y = 7.0
+	_add(spinner, root, root)
+
+	var gem := MeshInstance3D.new()
+	gem.name = "Crystal"
+	gem.mesh = _octahedron(6.0, 8.0)
+	gem.material_override = _mat(Color("#40e070"), 1.6, Color("#40e070"))
+	_add(gem, spinner, root)
+
+	var shadow := _contact_shadow(5.0)
+	shadow.name = "Shadow"
+	_add(shadow, root, root)
+
+	# Spin (Y) + bob
+	var spin := _new_anim(2.0)
+	_roty_track(spin, "Spinner", [0.0, 0.5, 1.0, 1.5, 2.0], [0, 90, 180, 270, 360])
+	_pos_track(spin, "Spinner", [0.0, 1.0, 2.0],
+		[Vector3(0, 6, 0), Vector3(0, 9, 0), Vector3(0, 6, 0)])
+	_make_anim_player(root, root, {"spin": spin}, "spin")
+
+	_save_scene(root, PROPS_DIR + "gem.tscn")
+
+
+# ---------------------------------------------------------------------------
+# E. Props (reusable low-poly scenes) + arena
+# ---------------------------------------------------------------------------
+
+static func _build_tree() -> void:
+	var root := Node3D.new()
+	root.name = "Tree"
+	var trunk := _box(Vector3(8, 40, 8), _mat(Color("#5a3a22")))
+	trunk.name = "Trunk"
+	trunk.position.y = 20
+	_add(trunk, root, root)
+	var foliage_mat := _mat(Color("#2e6b3a"))
+	var f1 := _box(Vector3(34, 22, 34), foliage_mat)
+	f1.name = "Foliage1"
+	f1.position.y = 48
+	_add(f1, root, root)
+	var f2 := _box(Vector3(24, 18, 24), foliage_mat)
+	f2.name = "Foliage2"
+	f2.position.y = 64
+	_add(f2, root, root)
+	_save_scene(root, PROPS_DIR + "tree.tscn")
+
+
+static func _build_rock() -> void:
+	var root := Node3D.new()
+	root.name = "Rock"
+	var rock_mat := _mat(Color("#565a63"))
+	var r1 := _box(Vector3(24, 16, 22), rock_mat)
+	r1.name = "Rock1"
+	r1.position.y = 6
+	r1.rotation.y = deg_to_rad(18)
+	_add(r1, root, root)
+	var r2 := _box(Vector3(14, 12, 16), rock_mat)
+	r2.name = "Rock2"
+	r2.position = Vector3(10, 4, 6)
+	r2.rotation.y = deg_to_rad(-24)
+	_add(r2, root, root)
+	_save_scene(root, PROPS_DIR + "rock.tscn")
+
+
+static func _build_crystal() -> void:
+	var root := Node3D.new()
+	root.name = "Crystal"
+	var mat := _mat(Color("#8a70e0"), 1.2, Color("#8a70e0"))
+	var main := MeshInstance3D.new()
+	main.name = "Shard"
+	main.mesh = _octahedron(9.0, 26.0)
+	main.position.y = 22
+	main.material_override = mat
+	_add(main, root, root)
+	var side := MeshInstance3D.new()
+	side.name = "Shard2"
+	side.mesh = _octahedron(5.0, 15.0)
+	side.position = Vector3(9, 13, 3)
+	side.rotation.z = deg_to_rad(16)
+	side.material_override = mat
+	_add(side, root, root)
+	_save_scene(root, PROPS_DIR + "crystal.tscn")
+
+
+static func _build_ground_texture() -> void:
+	var size := 128
+	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
+	var base := Color(0.11, 0.15, 0.13, 1.0)
+	var line := Color(0.16, 0.22, 0.19, 1.0)
+	img.fill(base)
+	for i in range(0, size, 16):
+		for j in size:
+			img.set_pixel(i, j, line)
+			img.set_pixel(j, i, line)
+	img.save_png(ProjectSettings.globalize_path(ENV_DIR + "ground_grid.png"))
+
+
+static func _build_arena() -> void:
+	var root := Node3D.new()
+	root.name = "Arena"
+
+	var half := Tuning.ARENA_HALF_SIZE
+
+	# Ground plane with tiling grid texture
+	var ground := MeshInstance3D.new()
+	ground.name = "Ground"
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(half * 2.0, half * 2.0)
+	ground.mesh = pm
+	var gmat := StandardMaterial3D.new()
+	gmat.albedo_color = Color(0.8, 0.85, 0.82)
+	var tex := load(ENV_DIR + "ground_grid.png")
+	if tex:
+		gmat.albedo_texture = tex
+		gmat.uv1_scale = Vector3(half / 16.0, half / 16.0, 1.0)
+		gmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	gmat.roughness = 1.0
+	ground.material_override = gmat
+	_add(ground, root, root)
+
+	# Boundary walls (subtle dark border)
+	var wall_mat := _mat(Color("#241c30"))
+	var wall_h := 30.0
+	var wall_t := 8.0
+	var walls := [
+		[Vector3(0, wall_h * 0.5, -half), Vector3(half * 2, wall_h, wall_t)],
+		[Vector3(0, wall_h * 0.5, half), Vector3(half * 2, wall_h, wall_t)],
+		[Vector3(-half, wall_h * 0.5, 0), Vector3(wall_t, wall_h, half * 2)],
+		[Vector3(half, wall_h * 0.5, 0), Vector3(wall_t, wall_h, half * 2)],
+	]
+	for i in walls.size():
+		var w := _box(walls[i][1], wall_mat)
+		w.name = "Wall%d" % i
+		w.position = walls[i][0]
+		_add(w, root, root)
+
+	# WorldEnvironment: night gradient sky + fog + ambient
+	var we := WorldEnvironment.new()
+	we.name = "WorldEnvironment"
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY
+	var sky := Sky.new()
+	var sky_mat := ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = Color("#0a0a1e")
+	sky_mat.sky_horizon_color = Color("#241a3a")
+	sky_mat.ground_bottom_color = Color("#0a0a14")
+	sky_mat.ground_horizon_color = Color("#241a3a")
+	sky_mat.sun_angle_max = 30.0
+	sky.sky_material = sky_mat
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_energy = 0.5
+	env.fog_enabled = true
+	env.fog_light_color = Color("#1a1830")
+	env.fog_density = 0.0012
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	we.environment = env
+	_add(we, root, root)
+
+	# Moonlight
+	var light := DirectionalLight3D.new()
+	light.name = "Moonlight"
+	light.rotation = Vector3(deg_to_rad(-52), deg_to_rad(-40), 0)
+	light.light_color = Color("#aab4e0")
+	light.light_energy = 0.9
+	light.shadow_enabled = true
+	_add(light, root, root)
+
+	# Moon (emissive sphere far up)
+	var moon := MeshInstance3D.new()
+	moon.name = "Moon"
+	var ms := SphereMesh.new()
+	ms.radius = 70.0
+	ms.height = 140.0
+	moon.mesh = ms
+	moon.material_override = _mat(Color("#e8ecff"), 2.0, Color("#e8ecff"))
+	moon.position = Vector3(-500, 620, -900)
+	moon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_add(moon, root, root)
+
+	# Scatter props deterministically (fixed seed => regenerable identically)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 0xD0_11_5E_ED
+	var tree_scene: PackedScene = load(PROPS_DIR + "tree.tscn")
+	var rock_scene: PackedScene = load(PROPS_DIR + "rock.tscn")
+	var crystal_scene: PackedScene = load(PROPS_DIR + "crystal.tscn")
+	var props := _add(Node3D.new(), root, root)
+	props.name = "Props"
+	var scatter_scenes := [tree_scene, rock_scene, crystal_scene]
+	for n in 60:
+		var scene: PackedScene = scatter_scenes[rng.randi() % scatter_scenes.size()]
+		if scene == null:
+			continue
+		var inst := scene.instantiate()
+		# Keep props away from the central spawn/play focus region
+		var pos := Vector3.ZERO
+		while true:
+			pos = Vector3(rng.randf_range(-half + 60, half - 60), 0,
+				rng.randf_range(-half + 60, half - 60))
+			if pos.length() > 160.0:
+				break
+		inst.position = pos
+		inst.rotation.y = rng.randf_range(0, TAU)
+		var s := rng.randf_range(0.7, 1.4)
+		inst.scale = Vector3(s, s, s)
+		props.add_child(inst)
+		# Only the instance root gets our owner; its internals stay owned by
+		# their own scene so pack() stores them as instances.
+		inst.owner = root
+
+	_save_scene(root, ENV_DIR + "arena.tscn")
+
+
+# ---------------------------------------------------------------------------
+# F. Logo wordmark + app icon (pixel art to Image)
+# ---------------------------------------------------------------------------
+
+## 4x7 bitmap glyphs for the letters used in "DONK".
+const GLYPHS := {
+	"D": ["1110", "1001", "1001", "1001", "1001", "1001", "1110"],
+	"O": ["0110", "1001", "1001", "1001", "1001", "1001", "0110"],
+	"N": ["1001", "1101", "1101", "1011", "1011", "1001", "1001"],
+	"K": ["1001", "1010", "1100", "1100", "1010", "1001", "1001"],
+}
+
+
+static func _draw_word(
+	img: Image, word: String, ox: int, oy: int, scale: int, color: Color
+) -> void:
+	var cx := ox
+	for ch in word:
+		var rows: Array = GLYPHS.get(ch, [])
+		if rows.is_empty():
+			cx += 5 * scale
+			continue
+		for ry in rows.size():
+			var row: String = rows[ry]
+			for rx in row.length():
+				if row[rx] == "1":
+					_fill_rect(img, cx + rx * scale, oy + ry * scale, scale, scale, color)
+		cx += (4 + 1) * scale
+
+
+static func _build_logo() -> void:
+	var scale := 10
+	var glyph_w := (4 + 1) * scale
+	var word_w := glyph_w * 4
+	var pad := scale * 2
+	var w := word_w + pad * 2
+	var h := 7 * scale * 2 + scale * 3 + pad * 2
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	# Drop-shadow underlays for a chunky outlined look
+	_draw_word(img, "DONK", pad + 3, pad + 3, scale, Color("#1a1420"))
+	_draw_word(img, "DONK", pad + 3, pad + 7 * scale + scale * 3 + 3, scale, Color("#1a1420"))
+	# Top word yellow, bottom word orange
+	_draw_word(img, "DONK", pad, pad, scale, Color("#f2c94c"))
+	_draw_word(img, "DONK", pad, pad + 7 * scale + scale * 3, scale, Color("#f07040"))
+	img.save_png(ProjectSettings.globalize_path(UI_DIR + "logo.png"))
+
+
+static func _build_icon() -> void:
+	var size := 128
+	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0.058824, 0.05098, 0.078431, 1.0))
+	# Donk-coloured blocky face emblem
+	var skin := Color("#e0a878")
+	var body := Color("#7a4a2b")
+	var accent := Color("#f2c94c")
+	var outline := Color("#1a1420")
+	_fill_rect(img, 34, 30, 60, 60, skin)   # head
+	_fill_rect(img, 30, 22, 68, 14, accent) # brow band
+	_fill_rect(img, 46, 52, 12, 12, outline) # eye
+	_fill_rect(img, 70, 52, 12, 12, outline) # eye
+	_fill_rect(img, 40, 92, 48, 20, body)   # shoulders
+	_stroke_rect(img, 10, 10, size - 20, size - 20, accent)
+	img.save_png(ProjectSettings.globalize_path(UI_DIR + "icon.png"))
+
+
+# ---------------------------------------------------------------------------
+# Image drawing primitives (clamped, headless-safe)
+# ---------------------------------------------------------------------------
+
+static func _fill_rect(img: Image, x: int, y: int, w: int, h: int, c: Color) -> void:
+	var x0 := maxi(0, x)
+	var y0 := maxi(0, y)
+	var x1 := mini(img.get_width(), x + w)
+	var y1 := mini(img.get_height(), y + h)
+	for yy in range(y0, y1):
+		for xx in range(x0, x1):
+			img.set_pixel(xx, yy, c)
+
+
+static func _stroke_rect(img: Image, x: int, y: int, w: int, h: int, c: Color) -> void:
+	_fill_rect(img, x, y, w, 2, c)
+	_fill_rect(img, x, y + h - 2, w, 2, c)
+	_fill_rect(img, x, y, 2, h, c)
+	_fill_rect(img, x + w - 2, y, 2, h, c)
+
+
+static func _tint_rect(img: Image, x: int, y: int, w: int, h: int, c: Color) -> void:
+	var x0 := maxi(0, x)
+	var y0 := maxi(0, y)
+	var x1 := mini(img.get_width(), x + w)
+	var y1 := mini(img.get_height(), y + h)
+	for yy in range(y0, y1):
+		for xx in range(x0, x1):
+			var base := img.get_pixel(xx, yy)
+			if base.a <= 0.0:
+				continue
+			img.set_pixel(xx, yy, base.lerp(c, c.a))

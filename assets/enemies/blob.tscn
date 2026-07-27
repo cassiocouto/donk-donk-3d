@@ -1,0 +1,93 @@
+[gd_scene load_steps=10 format=3]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cpf1p"]
+albedo_color = Color(0.227451, 0.141176, 0.313726, 1)
+metallic_specular = 0.15
+roughness = 0.9
+
+[sub_resource type="SphereMesh" id="SphereMesh_8csss"]
+radius = 10.0
+height = 16.0
+radial_segments = 12
+rings = 6
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_0cnbv"]
+albedo_color = Color(1, 0.188235, 0.12549, 1)
+metallic_specular = 0.15
+roughness = 0.9
+emission_enabled = true
+emission = Color(1, 0.188235, 0.12549, 1)
+emission_energy_multiplier = 3.0
+
+[sub_resource type="SphereMesh" id="SphereMesh_3gags"]
+radius = 1.8
+height = 3.6
+radial_segments = 8
+rings = 4
+
+[sub_resource type="SphereMesh" id="SphereMesh_gnw0a"]
+radius = 1.8
+height = 3.6
+radial_segments = 8
+rings = 4
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_yl1tq"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0, 0, 0, 0.32)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_ol06x"]
+size = Vector2(18, 18)
+
+[sub_resource type="Animation" id="Animation_3isbl"]
+length = 0.7
+loop_mode = 1
+tracks/0/type = "scale_3d"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Body")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = PackedFloat32Array(0, 1, 1, 0.85, 1, 0.35, 1, 0.9, 1.15, 0.9, 0.7, 1, 1, 0.85, 1)
+tracks/1/type = "position_3d"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Body")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = PackedFloat32Array(0, 1, 0, 8, 0, 0.35, 1, 0, 9.5, 0, 0.7, 1, 0, 8, 0)
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_uf4fi"]
+_data = {
+"waddle": SubResource("Animation_3isbl")
+}
+
+[node name="Blob" type="Node3D"]
+
+[node name="Body" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8, 0)
+material_override = SubResource("StandardMaterial3D_cpf1p")
+mesh = SubResource("SphereMesh_8csss")
+
+[node name="EyeL" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.2, 10, -8)
+material_override = SubResource("StandardMaterial3D_0cnbv")
+mesh = SubResource("SphereMesh_3gags")
+
+[node name="EyeR" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.2, 10, -8)
+material_override = SubResource("StandardMaterial3D_0cnbv")
+mesh = SubResource("SphereMesh_gnw0a")
+
+[node name="Shadow" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
+material_override = SubResource("StandardMaterial3D_yl1tq")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_ol06x")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+libraries = {
+"": SubResource("AnimationLibrary_uf4fi")
+}
+autoplay = "waddle"

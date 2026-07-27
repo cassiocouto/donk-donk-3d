@@ -1,0 +1,61 @@
+keys,en,pt_BR
+app.title,Donk Donk,Donk Donk
+splash.tagline,A 3D horde-survivor,Um sobrevivente de hordas 3D
+splash.prompt,Press any key,Pressione qualquer tecla
+menu.start,Start Game,Começar Jogo
+menu.quit,Quit,Sair
+menu.hint,Arrows to move    Enter to select,Setas para mover    Enter para selecionar
+menu.footer,v{version}  -  a hobby game,v{version}  -  um jogo de hobby
+charselect.title,Choose Your Fighter,Escolha seu Lutador
+charselect.confirm,Confirm,Confirmar
+charselect.back,Back,Voltar
+charselect.locked,LOCKED,BLOQUEADO
+charselect.hint,Arrows / WASD to move    Enter to confirm    Esc to go back,Setas / WASD para mover    Enter para confirmar    Esc para voltar
+play.hint,WASD / Arrows to move    you auto-attack    Esc to pause,WASD / Setas para mover    ataque automatico    Esc para pausar
+hud.level,LV,NV
+hud.kills,Kills,Abates
+levelup.title,LEVEL UP!,SUBIU DE NIVEL!
+levelup.choose,Choose an upgrade,Escolha uma melhoria
+pause.title,Paused,Pausado
+pause.resume,Resume    [Esc],Continuar    [Esc]
+pause.quit,Quit to Menu    [Q],Sair para o Menu    [Q]
+gameover.title,You Died,Voce Morreu
+gameover.time,Time survived,Tempo sobrevivido
+gameover.level,Level reached,Nivel alcancado
+gameover.kills,Enemies slain,Inimigos abatidos
+gameover.retry,Retry,Tentar de novo
+gameover.menu,Main Menu,Menu Principal
+up.damage.name,Sharpened,Afiado
+up.damage.desc,+5 attack damage,+5 de dano de ataque
+up.firerate.name,Quickdraw,Saque Rapido
+up.firerate.desc,Attack faster,Ataca mais rapido
+up.speed.name,Fleet Feet,Pes Ligeiros
+up.speed.desc,+15 move speed,+15 de velocidade
+up.maxhp.name,Toughness,Resistencia
+up.maxhp.desc,+25 max HP and heal,+25 de HP maximo e cura
+up.multishot.name,Split Shot,Tiro Duplo
+up.multishot.desc,Fire one more projectile,Dispara mais um projetil
+up.magnet.name,Magnet,Ima
+up.magnet.desc,Wider pickup range,Alcance de coleta maior
+up.pierce.name,Piercing,Perfurante
+up.pierce.desc,Shots pass through +1 enemy,Tiros atravessam +1 inimigo
+up.projspeed.name,Velocity,Velocidade
+up.projspeed.desc,Faster projectiles,Projeteis mais rapidos
+char.donk.name,Donk,Donk
+char.donk.role,The Barrel Basher,O Quebra-Barris
+char.donk.blurb,A stubborn little brawler who hits first and thinks never.,Um brigão teimoso que bate primeiro e nunca pensa.
+char.pixie.name,Pixie,Pixie
+char.pixie.role,Arc Sorceress,Feiticeira do Arco
+char.pixie.blurb,"Bends stray sparks into storms. Fragile, but electric.","Transforma faíscas perdidas em tempestades. Frágil, mas elétrica."
+char.rusty.name,Rusty,Rusty
+char.rusty.role,Scrap Bruiser,Brutamontes de Sucata
+char.rusty.blurb,Held together with bolts and spite. Loves a good pile-up.,Preso com parafusos e rancor. Adora uma boa confusão.
+char.bolt.name,Bolt,Bolt
+char.bolt.role,The Courier,O Mensageiro
+char.bolt.blurb,"Too fast to hit, too broke to slow down.","Rápido demais pra acertar, quebrado demais pra desacelerar."
+char.fern.name,Fern,Fern
+char.fern.role,Thornguard,Guarda-Espinhos
+char.fern.blurb,"Grows the battlefield in her favour, one vine at a time.","Faz o campo de batalha crescer a seu favor, um cipó por vez."
+char.frost.name,Frost,Frost
+char.frost.role,Frozen Warden,Sentinela Congelada
+char.frost.blurb,Sealed in ice for now - shatters loose in a future update.,Selada no gelo por enquanto - se libertará em uma atualização futura.

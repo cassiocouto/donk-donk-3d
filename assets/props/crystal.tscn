@@ -1,0 +1,41 @@
+[gd_scene load_steps=4 format=4]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ptnql"]
+albedo_color = Color(0.541176, 0.439216, 0.878431, 1)
+metallic_specular = 0.15
+roughness = 0.9
+emission_enabled = true
+emission = Color(0.541176, 0.439216, 0.878431, 1)
+emission_energy_multiplier = 1.2
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_jwi21"]
+_surfaces = [{
+"aabb": AABB(-9, -26, -9, 18, 52, 18),
+"format": 34359738375,
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 24,
+"vertex_data": PackedByteArray("AAAAAAAA0EEAAAAAAAAQQQAAAAAAAAAAAAAAAAAAAAAAABBBAAAAAAAA0MEAAAAAAAAAAAAAAAAAABBBAAAQQQAAAAAAAAAAAAAAAAAA0EEAAAAAAAAAAAAAAAAAABBBAAAQwQAAAAAAAAAAAAAAAAAA0MEAAAAAAAAQwQAAAAAAAAAAAAAAAAAAAAAAABBBAAAAAAAA0EEAAAAAAAAQwQAAAAAAAAAAAAAAAAAAAAAAABDBAAAAAAAA0MEAAAAAAAAAAAAAAAAAABDBAAAQwQAAAAAAAAAAAAAAAAAA0EEAAAAAAAAAAAAAAAAAABDBAAAQQQAAAAAAAAAAAAAAAAAA0MEAAAAAAAAQQQAAAAAAAAAAAAAAAAAAAAAAABDB/3///wAA/7////9//3//v/9//3//fwCA/38AAAAA/7//f/9//38AgP///3//f/+//3///wAA/7//f/9//38AgAAA/3//f/+//38AAAAA/78AAP9//3//v/9//3//fwCA/3///wAA/78AAP9//3//v///////fwCA/38AAAAA/7///////38AgAAA/3//f/+//3///wAA/7///////38AgP///3//f/+//38AAAAA/7////9//3//v///////fwCA")
+}]
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_v27k3"]
+_surfaces = [{
+"aabb": AABB(-5, -15, -5, 10, 30, 10),
+"format": 34359738375,
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 24,
+"vertex_data": PackedByteArray("AAAAAAAAcEEAAAAAAACgQAAAAAAAAAAAAAAAAAAAAAAAAKBAAAAAAAAAcMEAAAAAAAAAAAAAAAAAAKBAAACgQAAAAAAAAAAAAAAAAAAAcEEAAAAAAAAAAAAAAAAAAKBAAACgwAAAAAAAAAAAAAAAAAAAcMEAAAAAAACgwAAAAAAAAAAAAAAAAAAAAAAAAKBAAAAAAAAAcEEAAAAAAACgwAAAAAAAAAAAAAAAAAAAAAAAAKDAAAAAAAAAcMEAAAAAAAAAAAAAAAAAAKDAAACgwAAAAAAAAAAAAAAAAAAAcEEAAAAAAAAAAAAAAAAAAKDAAACgQAAAAAAAAAAAAAAAAAAAcMEAAAAAAACgQAAAAAAAAAAAAAAAAAAAAAAAAKDA/3///wAA/7////9//3//v/9//3//fwCA/38AAAAA/7//f/9//38AgP///3//f/+//3///wAA/7//f/9//38AgAAA/3//f/+//38AAAAA/78AAP9//3//v/9//3//fwCA/3///wAA/78AAP9//3//v///////fwCA/38AAAAA/7///////38AgAAA/3//f/+//3///wAA/7///////38AgP///3//f/+//38AAAAA/7////9//3//v///////fwCA")
+}]
+
+[node name="Crystal" type="Node3D"]
+
+[node name="Shard" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 22, 0)
+material_override = SubResource("StandardMaterial3D_ptnql")
+mesh = SubResource("ArrayMesh_jwi21")
+
+[node name="Shard2" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.961262, -0.275637, 0, 0.275637, 0.961262, 0, 0, 0, 1, 9, 13, 3)
+material_override = SubResource("StandardMaterial3D_ptnql")
+mesh = SubResource("ArrayMesh_v27k3")

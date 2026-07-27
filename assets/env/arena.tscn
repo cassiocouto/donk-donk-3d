@@ -1,0 +1,286 @@
+[gd_scene load_steps=17 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/env/ground_grid.png" id="1_mo2do"]
+[ext_resource type="PackedScene" path="res://assets/props/tree.tscn" id="2_ho154"]
+[ext_resource type="PackedScene" path="res://assets/props/rock.tscn" id="3_gpyea"]
+[ext_resource type="PackedScene" path="res://assets/props/crystal.tscn" id="4_sf326"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_htx8u"]
+albedo_color = Color(0.8, 0.85, 0.82, 1)
+albedo_texture = ExtResource("1_mo2do")
+uv1_scale = Vector3(56.25, 56.25, 1)
+texture_filter = 0
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_qc0wt"]
+size = Vector2(1800, 1800)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gfxue"]
+albedo_color = Color(0.141176, 0.109804, 0.188235, 1)
+metallic_specular = 0.15
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_ib686"]
+size = Vector3(1800, 30, 8)
+
+[sub_resource type="BoxMesh" id="BoxMesh_r6wvi"]
+size = Vector3(1800, 30, 8)
+
+[sub_resource type="BoxMesh" id="BoxMesh_2tbn0"]
+size = Vector3(8, 30, 1800)
+
+[sub_resource type="BoxMesh" id="BoxMesh_qqffh"]
+size = Vector3(8, 30, 1800)
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_vdtek"]
+sky_top_color = Color(0.0392157, 0.0392157, 0.117647, 1)
+sky_horizon_color = Color(0.141176, 0.101961, 0.227451, 1)
+ground_bottom_color = Color(0.0392157, 0.0392157, 0.0784314, 1)
+ground_horizon_color = Color(0.141176, 0.101961, 0.227451, 1)
+
+[sub_resource type="Sky" id="Sky_vr02e"]
+sky_material = SubResource("ProceduralSkyMaterial_vdtek")
+
+[sub_resource type="Environment" id="Environment_1t8lh"]
+background_mode = 2
+sky = SubResource("Sky_vr02e")
+ambient_light_source = 3
+ambient_light_energy = 0.5
+tonemap_mode = 2
+fog_enabled = true
+fog_light_color = Color(0.101961, 0.0941176, 0.188235, 1)
+fog_density = 0.0012
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_b6mfp"]
+albedo_color = Color(0.909804, 0.92549, 1, 1)
+metallic_specular = 0.15
+roughness = 0.9
+emission_enabled = true
+emission = Color(0.909804, 0.92549, 1, 1)
+emission_energy_multiplier = 2.0
+
+[sub_resource type="SphereMesh" id="SphereMesh_x4u68"]
+radius = 70.0
+height = 140.0
+
+[node name="Arena" type="Node3D"]
+
+[node name="Ground" type="MeshInstance3D" parent="."]
+material_override = SubResource("StandardMaterial3D_htx8u")
+mesh = SubResource("PlaneMesh_qc0wt")
+
+[node name="Wall0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 15, -900)
+material_override = SubResource("StandardMaterial3D_gfxue")
+mesh = SubResource("BoxMesh_ib686")
+
+[node name="Wall1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 15, 900)
+material_override = SubResource("StandardMaterial3D_gfxue")
+mesh = SubResource("BoxMesh_r6wvi")
+
+[node name="Wall2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -900, 15, 0)
+material_override = SubResource("StandardMaterial3D_gfxue")
+mesh = SubResource("BoxMesh_2tbn0")
+
+[node name="Wall3" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 900, 15, 0)
+material_override = SubResource("StandardMaterial3D_gfxue")
+mesh = SubResource("BoxMesh_qqffh")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_1t8lh")
+
+[node name="Moonlight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.766044, 0.506523, -0.39574, 0, 0.615662, 0.788011, 0.642788, -0.603651, 0.471624, 0, 0, 0)
+light_color = Color(0.666667, 0.705882, 0.878431, 1)
+light_energy = 0.9
+shadow_enabled = true
+
+[node name="Moon" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -500, 620, -900)
+material_override = SubResource("StandardMaterial3D_b6mfp")
+cast_shadow = 0
+mesh = SubResource("SphereMesh_x4u68")
+
+[node name="Props" type="Node3D" parent="."]
+
+[node name="Tree" type="Node3D" parent="Props" instance=ExtResource("2_ho154")]
+transform = Transform3D(-0.9194, 0, -0.797135, 0, 1.21685, 0, 0.797135, 0, -0.9194, -678.661, 0, 503.281)
+
+[node name="Rock" type="Node3D" parent="Props" instance=ExtResource("3_gpyea")]
+transform = Transform3D(0.504644, 0, -1.05087, 0, 1.16576, 0, 1.05087, 0, 0.504644, 242.178, 0, 482.454)
+
+[node name="@Node3D@3" type="Node3D" parent="Props" instance=ExtResource("2_ho154")]
+transform = Transform3D(0.67109, 0, 0.530997, 0, 0.855757, 0, -0.530997, 0, 0.67109, -734.945, 0, -461.85)
+
+[node name="@Node3D@4" type="Node3D" parent="Props" instance=ExtResource("3_gpyea")]
+transform = Transform3D(-0.259904, 0, -0.844459, 0, 0.883551, 0, 0.844459, 0, -0.259904, 161.559, 0, -575.374)
+
+[node name="@Node3D@5" type="Node3D" parent="Props" instance=ExtResource("3_gpyea")]
+transform = Transform3D(-1.04978, 0, 0.428868, 0, 1.134, 0, -0.428868, 0, -1.04978, 804.719, 0, 790.537)
+
+[node name="@Node3D@6" type="Node3D" parent="Props" instance=ExtResource("3_gpyea")]
+transform = Transform3D(0.247614, 0, 1.315, 0, 1.33811, 0, -1.315, 0, 0.247614, -689.903, 0, -717.758)
+
+[node name="@Node3D@7" type="Node3D" parent="Props" instance=ExtResource("2_ho154")]
+transform = Transform3D(1.10654, 0, 0.837289, 0, 1.38762, 0, -0.837289, 0, 1.10654, 643.724, 0, -261.901)
+
+[node name="@Node3D@8" type="Node3D" parent="Props" instance=ExtResource("2_ho154")]
+transform = Transform3D(-0.0442499, 0, -1.05081, 0, 1.05174, 0, 1.05081, 0, -0.0442499, 446.023, 0, -12.6932)
+
+[node name="Crystal" type="Node3D" parent="Props" instance=ExtResource("4_sf326")]
+transform = Transform3D(0.653888, 0, 0.595854, 0, 0.884653, 0, -0.595854, 0, 0.653888, -318.519, 0, -589.162)
+
+[node name="@Node3D@9" type="Node3D" parent="Props" instance=ExtResource("4_sf326")]
+transform = Transform3D(-0.785851, 0, 0.700314, 0, 1.05262, 0, -0.700314, 0, -0.785851, -249.183, 0, -713.861)
+
+[node name="@Node3D@10" type="Node3D" parent="Props" instance=ExtResource("2_ho154")]
+transform = Transform3D(-0.756622, 0, 0.288062, 0, 0.809602, 0, -0.288062, 0, -0.756622, -420.473, 0, -465.642)
+
+[node name="@Node3D@11" type="Node3D" parent="Props" instance=ExtResource("2_ho154")]
+transform = Transform3D(0.175481, 0, 0.812693, 0, 0.831423, 0, -0.812693, 0, 0.175481, -679.042, 0, -131.869)
+
+[node name="@Node3D@12" type="Node3D" parent="Props" instance=ExtResource("3_gpyea")]
+transform = Transform3D(1.26505, 0, 0.171213, 0, 1.27659, 0, -0.171213, 0, 1.26505, 256.686, 0, 439.477)
+
+[node name="@Node3D@13" type="Node3D" parent="Props" instance=ExtResource("4_sf326")]
+transform = Transform3D(-0.0863491, 0, -0.754477, 0, 0.759402, 0, 0.754477, 0, -0.0863491, -827.869, 0, -669.086)
+
+[node name="@Node3D@14" type="Node3D" parent="Props" instance=ExtResource("2_ho154")]
+transform = Transform3D(1.23241, 0, 0.195027, 0, 1.24775, 0, -0.195027, 0, 1.23241, 516.932, 0, 434.252)
+
+[node name="@Node3D@15" type="Node3D" parent="Props" instance=ExtResource("2_ho154")]
+transform = Transform3D(1.04622, 0, -0.909621, 0, 1.38635, 0, 0.909621, 0, 1.04622, -540.035, 0, -291.224)
+
+[node name="@Node3D@16" type="Node3D" parent="Props" instance=ExtResource("3_gpyea")]
+transform = Transform3D(-0.111584, 0, 1.1933, 0, 1.1985, 0, -1.1933, 0, -0.111584, -478.698, 0, -338.898)
+
+[node name="@Node3D@17" type="Node3D" parent="Props" instance=ExtResource("4_sf326")]
+transform = Transform3D(0.452599, 0, -1.14815, 0, 1.23414, 0, 1.14815, 0, 0.452599, 631.2, 0, -336.451)
+
+[node name="@Node3D@18" type="Node3D" parent="Props" instance=ExtResource("3_gpyea")]
+transform = Transform3D(-0.558358, 0, -0.837533, 0, 1.00659, 0, 0.837533, 0, -0.558358, 312.429, 0, -536.579)
+
+[node name="@Node3D@19" type="Node3D" parent="Props" instance=ExtResource("4_sf326")]
+transform = Transform3D(-0.537156, 0, 0.553863, 0, 0.771557, 0, -0.553863, 0, -0.537156, -418.283, 0, 101.784)
+
+[node name="@Node3D@20" type="Node3D" parent="Props" instance=ExtResource("4_sf326")]
+transform = Transform3D(-1.24916, 0, -0.439768, 0, 1.32431, 0, 0.439768, 0, -1.24916, -620.81, 0, -436.97)
+
+[node name="@Node3D@21" type="Node3D" parent="Props" instance=ExtResource("3_gpyea")]
+transform = Transform3D(1.01216, 0, -0.548758, 0, 1.15135, 0, 0.548758, 0, 1.01216, -176.383, 0, 154.881)
+
+[node name="@Node3D@22" type="Node3D" parent="Props" instance=ExtResource("2_ho154")]
+transform = Transform3D(-1.0286, 0, 0.724087, 0, 1.2579, 0, -0.724087, 0, -1.0286, -584.442, 0, 329.851)
+
+[node name="@Node3D@23" type="Node3D" parent="Props" instance=ExtResource("2_ho154")]
+transform = Transform3D(-0.306125, 0, 0.963386, 0, 1.01085, 0, -0.963386, 0, -0.306125, -314.565, 0, 508.166)
+
+[node name="@Node3D@24" type="Node3D" parent="Props" instance=ExtResource("4_sf326")]
+transform = Transform3D(-1.19065, 0, 0.723879, 0, 1.39343, 0, -0.723879, 0, -1.19065, -519.534, 0, 442.806)
+
+[node name="@Node3D@25" type="Node3D" parent="Props" instance=ExtResource("4_sf326")]
+transform = Transform3D(0.201052, 0, 1.08739, 0, 1.10582, 0, -1.08739, 0, 0.201052, -704.484, 0, -814.224)
+
+[node name="@Node3D@26" type="Node3D" parent="Props" instance=ExtResource("3_gpyea")]
+transform = Transform3D(0.467054, 0, -0.877995, 0, 0.994492, 0, 0.877995, 0, 0.467054, -787.246, 0, 465.141)
+
+[node name="@Node3D@27" type="Node3D" parent="Props" instance=ExtResource("3_gpyea")]
+transform = Transform3D(-0.870697, 0, 0.242032, 0, 0.903711, 0, -0.242032, 0, -0.870697, -312.805, 0, 55.6235)
+
+[node name="@Node3D@28" type="Node3D" parent="Props" instance=ExtResource("3_gpyea")]
+transform = Transform3D(-0.21972, 0, 1.02984, 0, 1.05302, 0, -1.02984, 0, -0.21972, -364.741, 0, 498.933)
+
+[node name="@Node3D@29" type="Node3D" parent="Props" instance=ExtResource("3_gpyea")]
+transform = Transform3D(0.861302, 0, -0.498721, 0, 0.995271, 0, 0.498721, 0, 0.861302, -443.526, 0, -698.48)
+
+[node name="@Node3D@30" type="Node3D" parent="Props" instance=ExtResource("4_sf326")]
+transform = Transform3D(-0.74978, 0, 0.885394, 0, 1.16021, 0, -0.885394, 0, -0.74978, 174.641, 0, -422.536)
+
+[node name="@Node3D@31" type="Node3D" parent="Props" instance=ExtResource("2_ho154")]
+transform = Transform3D(-0.821686, 0, 0.125184, 0, 0.831167, 0, -0.125184, 0, -0.821686, -317.438, 0, -749.276)
+
+[node name="@Node3D@32" type="Node3D" parent="Props" instance=ExtResource("4_sf326")]
+transform = Transform3D(1.13498, 0, 0.0880236, 0, 1.13839, 0, -0.0880236, 0, 1.13498, -259.238, 0, -752.086)
+
+[node name="@Node3D@33" type="Node3D" parent="Props" instance=ExtResource("3_gpyea")]
+transform = Transform3D(0.314064, 0, -1.24169, 0, 1.28079, 0, 1.24169, 0, 0.314064, -35.4763, 0, 731.501)
+
+[node name="@Node3D@34" type="Node3D" parent="Props" instance=ExtResource("3_gpyea")]
+transform = Transform3D(-0.6943, 0, 0.890422, 0, 1.12912, 0, -0.890422, 0, -0.6943, -255.339, 0, -23.5086)
+
+[node name="@Node3D@35" type="Node3D" parent="Props" instance=ExtResource("2_ho154")]
+transform = Transform3D(-0.202369, 0, -0.727223, 0, 0.754855, 0, 0.727223, 0, -0.202369, -231.667, 0, 60.1098)
+
+[node name="@Node3D@36" type="Node3D" parent="Props" instance=ExtResource("4_sf326")]
+transform = Transform3D(-0.825131, 0, -0.966036, 0, 1.27046, 0, 0.966036, 0, -0.825131, -79.7093, 0, -201.594)
+
+[node name="@Node3D@37" type="Node3D" parent="Props" instance=ExtResource("2_ho154")]
+transform = Transform3D(-0.290961, 0, 1.03092, 0, 1.07119, 0, -1.03092, 0, -0.290961, 495.627, 0, 591.376)
+
+[node name="@Node3D@38" type="Node3D" parent="Props" instance=ExtResource("4_sf326")]
+transform = Transform3D(1.28321, 0, 0.329127, 0, 1.32474, 0, -0.329127, 0, 1.28321, 439.988, 0, 828.135)
+
+[node name="@Node3D@39" type="Node3D" parent="Props" instance=ExtResource("3_gpyea")]
+transform = Transform3D(-0.543941, 0, -0.853619, 0, 1.01219, 0, 0.853619, 0, -0.543941, -311.574, 0, -498.753)
+
+[node name="@Node3D@40" type="Node3D" parent="Props" instance=ExtResource("3_gpyea")]
+transform = Transform3D(-0.676247, 0, -0.287357, 0, 0.734767, 0, 0.287357, 0, -0.676247, -44.1002, 0, 584.464)
+
+[node name="@Node3D@41" type="Node3D" parent="Props" instance=ExtResource("3_gpyea")]
+transform = Transform3D(0.708291, 0, -1.19891, 0, 1.3925, 0, 1.19891, 0, 0.708291, -519.138, 0, -481.439)
+
+[node name="@Node3D@42" type="Node3D" parent="Props" instance=ExtResource("4_sf326")]
+transform = Transform3D(-0.590606, 0, 0.82921, 0, 1.01804, 0, -0.82921, 0, -0.590606, -478.361, 0, -669.759)
+
+[node name="@Node3D@43" type="Node3D" parent="Props" instance=ExtResource("3_gpyea")]
+transform = Transform3D(0.902028, 0, 0.0487901, 0, 0.903347, 0, -0.0487901, 0, 0.902028, -443.808, 0, -773.07)
+
+[node name="@Node3D@44" type="Node3D" parent="Props" instance=ExtResource("2_ho154")]
+transform = Transform3D(-0.456019, 0, 1.25737, 0, 1.33751, 0, -1.25737, 0, -0.456019, 295.739, 0, -321.886)
+
+[node name="@Node3D@45" type="Node3D" parent="Props" instance=ExtResource("4_sf326")]
+transform = Transform3D(-0.611485, 0, -0.670157, 0, 0.907207, 0, 0.670157, 0, -0.611485, -624.142, 0, 794.738)
+
+[node name="@Node3D@46" type="Node3D" parent="Props" instance=ExtResource("4_sf326")]
+transform = Transform3D(0.685085, 0, -0.995455, 0, 1.20842, 0, 0.995455, 0, 0.685085, 773.23, 0, -47.647)
+
+[node name="@Node3D@47" type="Node3D" parent="Props" instance=ExtResource("4_sf326")]
+transform = Transform3D(-1.30583, 0, 0.01596, 0, 1.30593, 0, -0.01596, 0, -1.30583, -694.57, 0, 469.725)
+
+[node name="@Node3D@48" type="Node3D" parent="Props" instance=ExtResource("4_sf326")]
+transform = Transform3D(0.843855, 0, -0.855323, 0, 1.20153, 0, 0.855323, 0, 0.843855, -491.414, 0, -803.911)
+
+[node name="@Node3D@49" type="Node3D" parent="Props" instance=ExtResource("4_sf326")]
+transform = Transform3D(0.215245, 0, -0.829797, 0, 0.85726, 0, 0.829797, 0, 0.215245, -126.359, 0, 622.479)
+
+[node name="@Node3D@50" type="Node3D" parent="Props" instance=ExtResource("3_gpyea")]
+transform = Transform3D(-1.00118, 0, -0.352078, 0, 1.06128, 0, 0.352078, 0, -1.00118, 372.211, 0, -395.806)
+
+[node name="@Node3D@51" type="Node3D" parent="Props" instance=ExtResource("3_gpyea")]
+transform = Transform3D(0.382919, 0, -0.988509, 0, 1.06008, 0, 0.988509, 0, 0.382919, 247.329, 0, 758.8)
+
+[node name="@Node3D@52" type="Node3D" parent="Props" instance=ExtResource("3_gpyea")]
+transform = Transform3D(1.29078, 0, -0.472503, 0, 1.37454, 0, 0.472503, 0, 1.29078, -575.494, 0, -782.155)
+
+[node name="@Node3D@53" type="Node3D" parent="Props" instance=ExtResource("2_ho154")]
+transform = Transform3D(-0.79989, 0, -1.10142, 0, 1.36123, 0, 1.10142, 0, -0.79989, 179.783, 0, -181.598)
+
+[node name="@Node3D@54" type="Node3D" parent="Props" instance=ExtResource("2_ho154")]
+transform = Transform3D(0.564955, 0, -1.22657, 0, 1.35043, 0, 1.22657, 0, 0.564955, 650.118, 0, -218.93)
+
+[node name="@Node3D@55" type="Node3D" parent="Props" instance=ExtResource("2_ho154")]
+transform = Transform3D(0.0691366, 0, -0.826102, 0, 0.82899, 0, 0.826102, 0, 0.0691366, 173.417, 0, 91.4994)
+
+[node name="@Node3D@56" type="Node3D" parent="Props" instance=ExtResource("2_ho154")]
+transform = Transform3D(0.945173, 0, -0.489401, 0, 1.06436, 0, 0.489401, 0, 0.945173, -451.693, 0, -116.083)
+
+[node name="@Node3D@57" type="Node3D" parent="Props" instance=ExtResource("4_sf326")]
+transform = Transform3D(0.913135, 0, -0.815401, 0, 1.22421, 0, 0.815401, 0, 0.913135, 478.341, 0, 640.179)
+
+[node name="@Node3D@58" type="Node3D" parent="Props" instance=ExtResource("4_sf326")]
+transform = Transform3D(0.503087, 0, -0.678483, 0, 0.844651, 0, 0.678483, 0, 0.503087, -170.082, 0, -230.018)
+
+[node name="@Node3D@59" type="Node3D" parent="Props" instance=ExtResource("2_ho154")]
+transform = Transform3D(-0.752626, 0, -0.93343, 0, 1.19906, 0, 0.93343, 0, -0.752626, -202.183, 0, -481.668)

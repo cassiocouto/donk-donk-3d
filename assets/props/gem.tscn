@@ -1,0 +1,72 @@
+[gd_scene load_steps=7 format=4]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_btlqy"]
+albedo_color = Color(0.25098, 0.878431, 0.439216, 1)
+metallic_specular = 0.15
+roughness = 0.9
+emission_enabled = true
+emission = Color(0.25098, 0.878431, 0.439216, 1)
+emission_energy_multiplier = 1.6
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_xqppc"]
+_surfaces = [{
+"aabb": AABB(-6, -8, -6, 12, 16, 12),
+"format": 34359738375,
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 24,
+"vertex_data": PackedByteArray("AAAAAAAAAEEAAAAAAADAQAAAAAAAAAAAAAAAAAAAAAAAAMBAAAAAAAAAAMEAAAAAAAAAAAAAAAAAAMBAAADAQAAAAAAAAAAAAAAAAAAAAEEAAAAAAAAAAAAAAAAAAMBAAADAwAAAAAAAAAAAAAAAAAAAAMEAAAAAAADAwAAAAAAAAAAAAAAAAAAAAAAAAMBAAAAAAAAAAEEAAAAAAADAwAAAAAAAAAAAAAAAAAAAAAAAAMDAAAAAAAAAAMEAAAAAAAAAAAAAAAAAAMDAAADAwAAAAAAAAAAAAAAAAAAAAEEAAAAAAAAAAAAAAAAAAMDAAADAQAAAAAAAAAAAAAAAAAAAAMEAAAAAAADAQAAAAAAAAAAAAAAAAAAAAAAAAMDA/3///wAA/7////9//3//v/9//3//fwCA/38AAAAA/7//f/9//38AgP///3//f/+//3///wAA/7//f/9//38AgAAA/3//f/+//38AAAAA/78AAP9//3//v/9//3//fwCA/3///wAA/78AAP9//3//v///////fwCA/38AAAAA/7///////38AgAAA/3//f/+//3///wAA/7///////38AgP///3//f/+//38AAAAA/7////9//3//v///////fwCA")
+}]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8r72q"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0, 0, 0, 0.32)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_oqqvj"]
+size = Vector2(10, 10)
+
+[sub_resource type="Animation" id="Animation_oma2l"]
+length = 2.0
+loop_mode = 1
+tracks/0/type = "rotation_3d"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Spinner")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = PackedFloat32Array(0, 1, 0, 0, 0, 1, 0.5, 1, 0, 0.707107, 0, 0.707107, 1, 1, 0, 1, 0, -4.37114e-08, 1.5, 1, 0, 0.707107, 0, -0.707107, 2, 1, 0, -8.74228e-08, 0, -1)
+tracks/1/type = "position_3d"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Spinner")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = PackedFloat32Array(0, 1, 0, 6, 0, 1, 1, 0, 9, 0, 2, 1, 0, 6, 0)
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_xqay2"]
+_data = {
+"spin": SubResource("Animation_oma2l")
+}
+
+[node name="Gem" type="Node3D"]
+
+[node name="Spinner" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, 0)
+
+[node name="Crystal" type="MeshInstance3D" parent="Spinner"]
+material_override = SubResource("StandardMaterial3D_btlqy")
+mesh = SubResource("ArrayMesh_xqppc")
+
+[node name="Shadow" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
+material_override = SubResource("StandardMaterial3D_8r72q")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_oqqvj")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+libraries = {
+"": SubResource("AnimationLibrary_xqay2")
+}
+autoplay = "spin"
