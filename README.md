@@ -146,19 +146,19 @@ with **F10**, or flip `retro_lowres` / `RETRO_RESOLUTION` in
 
 ## Controls
 
-Keyboard and **gamepad** are both supported (Xbox-style layout; Godot maps most
-controllers automatically).
+**Gamepad is the primary controller** (Xbox-style layout; Godot maps most
+controllers automatically). Keyboard/mouse are fully supported as a secondary
+path.
 
-| Screen | Keyboard / Mouse | Gamepad |
+| Screen | Gamepad | Keyboard / Mouse |
 | --- | --- | --- |
-| **Splash** | Any key / click | Any button |
-| **Main Menu** | ↑/↓ or W/S move · Enter select · **L** language · Esc quit | Stick/D-pad · A select · X language · B back |
-| **Character Select** | Arrows / WASD · mouse hover · Enter confirm · Esc back | Stick/D-pad · A confirm · B back |
-| **Arena** | WASD / Arrows move · **Q/E** rotate camera · Esc pause · **F10** retro filter | Left stick move · right stick / LB-RB rotate camera · Start pause |
-| **Level-up** | ←/→ pick · Enter or **1/2/3** choose · mouse | D-pad/stick pick · A choose |
-| **Pause** | Esc resume · **Q** quit to menu | B/Start resume · Y quit to menu |
-| **Game Over** | ↑/↓ move · Enter select | Stick/D-pad · A select |
-| **Anywhere** | **F11** fullscreen | — |
+| **Splash** | Any button | Any key / click |
+| **Main Menu** | Stick/D-pad · **A** select · **X** language · **B** back | ↑/↓ or W/S · Enter select · **L** language · Esc quit |
+| **Character Select** | Stick/D-pad · **A** confirm · **B** back | Arrows / WASD · mouse hover · Enter confirm · Esc back |
+| **Arena** | Left stick move · **right stick / LB-RB** rotate camera · **Start** pause | WASD / Arrows · **Q/E** rotate camera · Esc pause · **F10** retro |
+| **Level-up** | D-pad/stick pick · **A** choose | ←/→ pick · Enter or **1/2/3** · mouse |
+| **Pause** | **B / Start** resume · **Y** quit to menu | Esc resume · **Q** quit to menu |
+| **Game Over** | Stick/D-pad · **A** select | ↑/↓ · Enter select |
 
 You **auto-attack** — no fire button. Movement is **camera-relative**, so
 rotating the camera keeps "up" heading away from it. Bindings live in the

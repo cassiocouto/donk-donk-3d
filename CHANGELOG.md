@@ -17,6 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Camera rotation**: orbit the follow camera with **Q/E**, the right stick, or
   the shoulder buttons (LB/RB). Movement is now **camera-relative**, so pushing
   "up" always heads away from the camera regardless of angle.
+- **`AGENTS.md`**: a contributor/AI-agent guide (commands, conventions, the
+  headless gotchas). Establishes **gamepad as the primary input device**;
+  keyboard/mouse are the secondary path.
 
 ### Changed
 
