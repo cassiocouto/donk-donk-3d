@@ -76,6 +76,10 @@ func _physics_process(delta: float) -> void:
 func _handle_movement(delta: float) -> void:
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var dir := Vector3(input.x, 0.0, input.y)
+	# Make movement relative to the camera so "up" always heads away from it,
+	# even after the camera has been rotated.
+	if game and game.has_method("get_camera_yaw"):
+		dir = dir.rotated(Vector3.UP, game.get_camera_yaw())
 
 	var vel := dir * move_speed + _knockback
 	global_position += vel * delta

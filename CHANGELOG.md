@@ -7,7 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Nothing yet. Planned work is tracked in [`docs/ROADMAP.md`](docs/ROADMAP.md).
+### Added
+
+- **Gamepad support** across every screen (Xbox-style layout, auto-mapped by
+  Godot): left stick / D-pad to move and navigate, A confirm, B back, Start
+  pause, X cycle language, Y quit-to-menu from pause, splash advances on any
+  button. Joypad events added to the Input Map alongside the keyboard bindings;
+  movement deadzone tuned to 0.2.
+- **Camera rotation**: orbit the follow camera with **Q/E**, the right stick, or
+  the shoulder buttons (LB/RB). Movement is now **camera-relative**, so pushing
+  "up" always heads away from the camera regardless of angle.
+
+### Changed
+
+- **Bumped the engine target to Godot 4.7** (`4.7.x`); CI now provisions
+  Godot 4.7.1. No source changes were needed for the migration — the project
+  imports, boots and passes both smoke tests unchanged under 4.7.
+
+Further planned work is tracked in [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 ## [0.1.0] - 2026-07-27
 

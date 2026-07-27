@@ -8,6 +8,11 @@ extends Node
 ## reaching across the scene.
 
 const CAMERA_OFFSET := Vector3(0, 220, 155)  # ~54.8° pitch, behind the player
+const CAMERA_ROT_SPEED := 2.2  # radians/sec when rotating the camera (Q/E, right stick)
+
+## Current camera yaw around the player (radians). Movement is made relative to
+## this, so pushing "up" always heads away from the camera.
+var _camera_yaw: float = 0.0
 
 var _world: Node3D
 var _camera: Camera3D
@@ -43,7 +48,7 @@ func _ready() -> void:
 	_apply_render_mode()
 
 	# Now that the world is in the tree, seat the camera on the player.
-	_camera.global_position = _player.global_position + CAMERA_OFFSET
+	_camera.global_position = _player.global_position + _camera_offset()
 	_camera.look_at(_player.global_position, Vector3.UP)
 
 	_spawn_t = Tuning.spawn_interval(0.0)
@@ -153,14 +158,33 @@ func _process(delta: float) -> void:
 		return
 	_time += delta
 	_hud.set_time(_time)
+	_update_camera_rotation(delta)
 	_follow_camera(delta)
 	_update_spawner(delta)
+
+
+## The camera offset for the current yaw (orbits the player horizontally).
+func _camera_offset() -> Vector3:
+	return CAMERA_OFFSET.rotated(Vector3.UP, _camera_yaw)
+
+
+## Yaw the camera in response to Q/E or the right stick (held, not per-press).
+func _update_camera_rotation(delta: float) -> void:
+	var turn := Input.get_axis("camera_left", "camera_right")
+	if turn != 0.0:
+		_camera_yaw = wrapf(_camera_yaw + turn * CAMERA_ROT_SPEED * delta, -PI, PI)
+
+
+## Movement direction is made relative to the camera yaw, so screen-forward
+## always heads away from the camera regardless of rotation.
+func get_camera_yaw() -> float:
+	return _camera_yaw
 
 
 func _follow_camera(delta: float) -> void:
 	if _camera == null or _player == null or not is_instance_valid(_player):
 		return
-	var target := _player.global_position + CAMERA_OFFSET
+	var target := _player.global_position + _camera_offset()
 	_camera.global_position = _camera.global_position.lerp(target, clampf(delta * 5.0, 0.0, 1.0))
 	_camera.look_at(_player.global_position, Vector3.UP)
 

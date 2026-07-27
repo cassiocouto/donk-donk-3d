@@ -50,7 +50,8 @@ a planning aid.
       autoload, bus layout. Wire hooks now with no-op stubs.
 - [ ] **Real art**: replace generated `.tscn`/`.png` placeholders with authored
       models/textures at the existing paths; optional pixel-texture + PS1 look.
-- [ ] **Controller support** (Input Map already abstracts keys) + rebinding UI.
+- [x] **Controller support** — done (see CHANGELOG). Still open: an in-game
+      **rebinding UI** and on-screen glyph hints that follow the active device.
 - [ ] **Accessibility**: colour-blind-safe palettes, text scaling, screen-shake
       toggle, reduced-flash mode for the hurt vignette.
 - [ ] **Steam/itch build hardening**: crash reporting, analytics opt-in,

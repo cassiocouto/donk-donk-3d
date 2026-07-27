@@ -10,7 +10,7 @@ jobs:
     name: Headless import + smoke tests
     runs-on: ubuntu-latest
     env:
-      GODOT_VERSION: "4.3"
+      GODOT_VERSION: "4.7.1"
     steps:
       - uses: actions/checkout@v4
 

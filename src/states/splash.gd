@@ -63,7 +63,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _advanced:
 		return
 	if (event is InputEventKey and event.pressed) \
-			or (event is InputEventMouseButton and event.pressed):
+			or (event is InputEventMouseButton and event.pressed) \
+			or (event is InputEventJoypadButton and event.pressed):
 		_advance()
 
 

@@ -1,7 +1,7 @@
 # Donk Donk 🐗
 
 A 3D **horde-survivor** (Megabonk / Vampire-Survivors style), built in **Godot
-4.3** with **GDScript**. Pick a fighter, survive escalating swarms while your
+4.7** with **GDScript**. Pick a fighter, survive escalating swarms while your
 auto-attack does the shooting, hoover up XP, and pick an upgrade each level. A
 hobby desktop game aimed at itch.io.
 
@@ -14,7 +14,7 @@ Flow: **Splash → Main Menu → Character Select → Arena → Game Over → Re
 
 ## Running the game
 
-1. Install **Godot 4.3+** (standard build, *not* .NET/C#).
+1. Install **Godot 4.7+** (standard build, *not* .NET/C#).
 2. Open this folder in Godot (it imports assets on first open).
 3. Press **Play** (F5), or from a terminal:
 
@@ -31,15 +31,15 @@ only Godot installed.
 ## Development environment setup
 
 A from-scratch setup for contributors on **Windows** and **Ubuntu**, using
-**Godot 4.3** + **VS Code**. You only strictly need Godot; VS Code + the LSP
+**Godot 4.7** + **VS Code**. You only strictly need Godot; VS Code + the LSP
 gives you autocomplete, go-to-definition and inline errors while editing
 GDScript.
 
-### 1. Install Godot 4.3 (standard build — NOT .NET/C#)
+### 1. Install Godot 4.7 (standard build — NOT .NET/C#)
 
 **Windows**
 
-- Easiest: download the **Godot 4.3 "Standard"** zip from
+- Easiest: download the **Godot 4.7 "Standard"** zip from
   <https://godotengine.org/download/windows/>, unzip anywhere, run the `.exe`
   (it's a single portable binary — no installer).
 - Or via a package manager:
@@ -55,17 +55,17 @@ GDScript.
   <https://godotengine.org/download/linux/> and make it runnable:
   ```sh
   cd ~/Downloads
-  unzip Godot_v4.3-stable_linux.x86_64.zip
-  chmod +x Godot_v4.3-stable_linux.x86_64
-  sudo mv Godot_v4.3-stable_linux.x86_64 /usr/local/bin/godot
-  godot --version        # -> 4.3.stable.official...
+  unzip Godot_v4.7.1-stable_linux.x86_64.zip
+  chmod +x Godot_v4.7.1-stable_linux.x86_64
+  sudo mv Godot_v4.7.1-stable_linux.x86_64 /usr/local/bin/godot
+  godot --version        # -> 4.7.1.stable.official...
   ```
 - Or via Flatpak:
   ```sh
   flatpak install flathub org.godotengine.Godot
   ```
 
-> Pin to **4.3.x**. The project targets the GL Compatibility renderer, so it
+> Pin to **4.7.x**. The project targets the GL Compatibility renderer, so it
 > runs on modest/integrated GPUs.
 
 ### 2. Install Git and clone
@@ -146,18 +146,24 @@ with **F10**, or flip `retro_lowres` / `RETRO_RESOLUTION` in
 
 ## Controls
 
-| Screen | Keys |
-| --- | --- |
-| **Splash** | Any key / click to continue |
-| **Main Menu** | ↑/↓ or W/S move · Enter select · **L** cycle language · Esc quit |
-| **Character Select** | Arrows / WASD move · mouse hover to highlight · Enter confirm · Esc back |
-| **Arena** | WASD / Arrows move · you auto-attack · Esc pause · **F10** toggle retro filter |
-| **Level-up** | ←/→ pick · Enter or **1/2/3** choose · mouse works |
-| **Pause** | Esc resume · **Q** quit to menu |
-| **Game Over** | ↑/↓ move · Enter to Retry / Main Menu |
-| **Anywhere** | **F11** fullscreen |
+Keyboard and **gamepad** are both supported (Xbox-style layout; Godot maps most
+controllers automatically).
 
-Bindings live in the **Input Map** (`project.godot`), not hard-coded scancodes.
+| Screen | Keyboard / Mouse | Gamepad |
+| --- | --- | --- |
+| **Splash** | Any key / click | Any button |
+| **Main Menu** | ↑/↓ or W/S move · Enter select · **L** language · Esc quit | Stick/D-pad · A select · X language · B back |
+| **Character Select** | Arrows / WASD · mouse hover · Enter confirm · Esc back | Stick/D-pad · A confirm · B back |
+| **Arena** | WASD / Arrows move · **Q/E** rotate camera · Esc pause · **F10** retro filter | Left stick move · right stick / LB-RB rotate camera · Start pause |
+| **Level-up** | ←/→ pick · Enter or **1/2/3** choose · mouse | D-pad/stick pick · A choose |
+| **Pause** | Esc resume · **Q** quit to menu | B/Start resume · Y quit to menu |
+| **Game Over** | ↑/↓ move · Enter select | Stick/D-pad · A select |
+| **Anywhere** | **F11** fullscreen | — |
+
+You **auto-attack** — no fire button. Movement is **camera-relative**, so
+rotating the camera keeps "up" heading away from it. Bindings live in the
+**Input Map** (`project.godot`), not hard-coded scancodes, so they're easy to
+rebind or extend.
 
 ---
 
@@ -252,7 +258,7 @@ imports the project, and runs both smoke tests on every push.
 Export presets for **Windows / Linux / macOS** are in `export_presets.cfg`
 (`tools/` and `tests/` are excluded from builds).
 
-1. In Godot: **Editor > Manage Export Templates** → download the 4.3 templates.
+1. In Godot: **Editor > Manage Export Templates** → download the 4.7 templates.
 2. **Project > Export** → pick a preset → **Export Project** (outputs under
    `build/`). Or headless:
    ```sh
@@ -286,9 +292,11 @@ _All art below is code-generated placeholder — swap for real art anytime._
 
 ## Tech notes
 
-- Godot 4.3, GDScript only (no C#), GL Compatibility renderer.
+- Godot 4.7, GDScript only (no C#), GL Compatibility renderer.
 - Flat low-poly "blockout" look, night `WorldEnvironment` + moonlight, 3/4
-  top-down follow camera. Real 3D depth replaces the original's manual y-sort.
+  top-down follow camera that **orbits** on demand. Real 3D depth replaces the
+  original's manual y-sort.
+- **Keyboard + gamepad** input via the Input Map; movement is camera-relative.
 - World is on the XZ plane (Y up); the tuning numbers are re-tuned for feel.
 
 ### Project docs

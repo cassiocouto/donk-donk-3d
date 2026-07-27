@@ -17,7 +17,7 @@ to change.
 
 ### From the Godot editor (one button)
 
-1. Open the project in Godot 4.3+.
+1. Open the project in Godot 4.7+.
 2. Open `tools/gen_placeholders.gd` in the script editor.
 3. **File > Run** (`Ctrl+Shift+X`).
 
