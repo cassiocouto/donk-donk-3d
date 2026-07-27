@@ -8,12 +8,19 @@ class_name PlaceholderGen
 ## and an app icon. It reads the SAME `Roster` the game uses, so assets can
 ## never drift from the data.
 ##
-## Everything here uses only headless-safe APIs (mesh/resource assembly,
-## AnimationPlayer transform tracks, Image drawing, ResourceSaver) so it can run
-## both from the editor (via `tools/gen_placeholders.gd`) and one-command
-## headless (via `tools/gen_headless.gd`). It is idempotent: re-running
-## overwrites every output. Replace the files with real art later — just keep
-## the paths.
+## INVARIANT — the generator stays GPU-free. It uses only headless-safe APIs
+## (mesh/resource assembly, AnimationPlayer transform tracks, Image drawing,
+## ResourceSaver) and NEVER renders (no SubViewport captures, no
+## `get_texture().get_image()`), so it runs in CI on a dummy renderer and needs
+## no display. That is why portraits, the logo and the icon are *drawn* as 2D
+## pixel art from the palette rather than rendered from the 3D models. Keep it
+## that way: if you need a rendered thumbnail, do it in a separate dev tool, not
+## here.
+##
+## It runs both from the editor (via `tools/gen_placeholders.gd`) and
+## one-command headless (via `tools/gen_headless.gd`). It is idempotent:
+## re-running overwrites every output. Replace the files with real art later —
+## just keep the paths.
 
 const CHAR_DIR := "res://assets/characters/"
 const ENEMY_DIR := "res://assets/enemies/"

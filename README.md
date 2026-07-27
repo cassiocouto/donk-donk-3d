@@ -26,6 +26,114 @@ Flow: **Splash → Main Menu → Character Select → Arena → Game Over → Re
 Everything is committed and regenerable, so it runs from a clean checkout with
 only Godot installed.
 
+---
+
+## Development environment setup
+
+A from-scratch setup for contributors on **Windows** and **Ubuntu**, using
+**Godot 4.3** + **VS Code**. You only strictly need Godot; VS Code + the LSP
+gives you autocomplete, go-to-definition and inline errors while editing
+GDScript.
+
+### 1. Install Godot 4.3 (standard build — NOT .NET/C#)
+
+**Windows**
+
+- Easiest: download the **Godot 4.3 "Standard"** zip from
+  <https://godotengine.org/download/windows/>, unzip anywhere, run the `.exe`
+  (it's a single portable binary — no installer).
+- Or via a package manager:
+  ```powershell
+  winget install GodotEngine.GodotEngine
+  # or
+  scoop install godot
+  ```
+
+**Ubuntu**
+
+- Download the **Linux Standard** build from
+  <https://godotengine.org/download/linux/> and make it runnable:
+  ```sh
+  cd ~/Downloads
+  unzip Godot_v4.3-stable_linux.x86_64.zip
+  chmod +x Godot_v4.3-stable_linux.x86_64
+  sudo mv Godot_v4.3-stable_linux.x86_64 /usr/local/bin/godot
+  godot --version        # -> 4.3.stable.official...
+  ```
+- Or via Flatpak:
+  ```sh
+  flatpak install flathub org.godotengine.Godot
+  ```
+
+> Pin to **4.3.x**. The project targets the GL Compatibility renderer, so it
+> runs on modest/integrated GPUs.
+
+### 2. Install Git and clone
+
+**Windows:** `winget install Git.Git` (or <https://git-scm.com/download/win>).
+**Ubuntu:** `sudo apt update && sudo apt install -y git`.
+
+```sh
+git clone <your-fork-or-repo-url> donk-donk-3d
+cd donk-donk-3d
+```
+
+### 3. Install VS Code + extensions
+
+**Windows:** `winget install Microsoft.VisualStudioCode`.
+**Ubuntu:** `sudo snap install code --classic` (or the `.deb` from
+<https://code.visualstudio.com/>).
+
+Open the project folder in VS Code — it will recommend the extensions listed in
+[`.vscode/extensions.json`](.vscode/extensions.json). Install them (or manually):
+
+- **`geequlim.godot-tools`** — GDScript language server, debugging, syntax.
+- **`ms-vscode.hexeditor`** *(optional)* — peek at `.import`/binary assets.
+
+### 4. Wire VS Code ↔ Godot (LSP)
+
+1. In **Godot**: *Editor → Editor Settings → Network → Language Server* — note
+   the port (default **6005**). Leave Godot running while you edit.
+2. In **Godot**: *Editor → Editor Settings → Text Editor → External* — enable
+   **Use External Editor**, set exec path to your `code` binary and args to
+   `{project} --goto {file}:{line}:{col}` if you want Godot to open scripts in
+   VS Code.
+3. The committed [`.vscode/settings.json`](.vscode/settings.json) already points
+   the Godot extension at `127.0.0.1:6005`. Reload the VS Code window; you should
+   get completion and error squiggles.
+
+### 5. First run
+
+- Open the project in Godot once (it imports assets), then **F5** to play.
+- Or headless from a terminal:
+  ```sh
+  godot --headless --import          # one-time asset import
+  ./tests/run_headless.sh            # smoke tests should print PASS
+  ```
+
+### 6. (Optional) Linter / formatter
+
+GDScript style tooling via [gdtoolkit](https://github.com/Scony/godot-gdscript-toolkit)
+(needs Python 3.8+):
+
+```sh
+# Windows: py -m pip install "gdtoolkit==4.*"
+# Ubuntu:  sudo apt install -y python3-pip && pip3 install "gdtoolkit==4.*"
+gdformat src tools tests     # auto-format
+gdlint  src tools tests      # lint (config in .gdlintrc)
+```
+
+### Troubleshooting
+
+| Symptom | Fix |
+| --- | --- |
+| VS Code shows no completion | Godot must be **open** (the LSP lives in the editor); check the port matches `.vscode/settings.json`. |
+| "resources not imported" on headless run | Run `godot --headless --import` once, or open the project in the editor. |
+| Textures look blurry | Expected — nearest filtering + the retro low-res pass. Toggle retro with **F10**. |
+| Black arena / odd upscale | Turn off the retro filter (**F10**) or set `retro_lowres = false` in `game_config.gd`. |
+
+---
+
 ### The retro low-res look
 
 The arena can render the 3D world into a low internal resolution (640×360) and
@@ -182,4 +290,10 @@ _All art below is code-generated placeholder — swap for real art anytime._
 - Flat low-poly "blockout" look, night `WorldEnvironment` + moonlight, 3/4
   top-down follow camera. Real 3D depth replaces the original's manual y-sort.
 - World is on the XZ plane (Y up); the tuning numbers are re-tuned for feel.
-- See [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) for dev conventions.
+
+### Project docs
+
+- [`CHANGELOG.md`](CHANGELOG.md) — release history.
+- [`docs/ROADMAP.md`](docs/ROADMAP.md) — planned next steps.
+- [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) — dev conventions.
+- [`tools/README.md`](tools/README.md) — the placeholder generator.

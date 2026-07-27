@@ -1,0 +1,6 @@
+{
+	"//": "Recommended extensions for developing Donk Donk. VS Code offers to install these when you open the project.",
+	"recommendations": [
+		"geequlim.godot-tools"
+	]
+}

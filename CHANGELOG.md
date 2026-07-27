@@ -1,0 +1,56 @@
+# Changelog
+
+All notable changes to Donk Donk are documented here.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+Nothing yet. Planned work is tracked in [`docs/ROADMAP.md`](docs/ROADMAP.md).
+
+## [0.1.0] - 2026-07-27
+
+First playable vertical slice — the full Splash → … → Game Over → Retry loop
+runs from a clean checkout with only Godot 4.3 installed.
+
+### Added
+
+- **Project scaffolding**: `project.godot` (16:9 1280×720 window, resizable,
+  F11 fullscreen), Input Map actions, GL Compatibility renderer, Godot
+  `.gitignore`.
+- **Autoloads**: `SceneManager` (faded screen switching), `Locale` (i18n with
+  key/English fallback + language cycling), `GameConfig` (window + retro
+  toggles), `RunState` (baton between screens).
+- **Data layer (single source of truth)**: `CharacterDef` resource, the 6-fighter
+  `Roster`, gameplay `Tuning` constants, and the `Upgrades` pool.
+- **Internationalization**: `locales/translations.csv` with English + pt-BR,
+  imported to `.translation`; in-menu language toggle (L).
+- **Placeholder generator** (`tools/placeholder_gen.gd`): procedurally builds and
+  saves every asset — animated low-poly character blockouts (idle/walk),
+  2D portrait busts, enemy blob (waddle), XP gem (spin), reusable props
+  (tree/rock/crystal), the night arena environment, the pixel "DONK DONK"
+  wordmark and app icon. Runs from the editor or one-command headless; **GPU-free**.
+- **Screens**: Splash (fading logo + blink prompt), Main Menu (live orbiting 3D
+  backdrop), Character Select (portrait grid + live 3D idle preview on a pedestal
+  + locked Frost), Play (arena), Game Over (run stats + Retry / Main Menu).
+- **Gameplay loop**: WASD/arrow movement, 3/4 top-down follow camera, auto-attack
+  with fanned multishot projectiles, difficulty-ramped enemy spawner, contact
+  damage with i-frames, XP gems with magnet pickup, level-up with three random
+  upgrade cards, HUD (XP/HP/level/timer/kills), hurt vignette, pause menu.
+- **Optional retro low-res render**: 640×360 SubViewport upscaled nearest,
+  toggle live with F10.
+- **Tooling & docs**: headless smoke tests (`tests/`), a screenshot capture
+  harness, GitHub Actions CI (import + smoke tests + optional gdlint),
+  export presets for Windows/Linux/macOS, `.gdlintrc`, README (with a Windows +
+  Ubuntu dev-environment guide), `tools/README.md`, and `docs/CONTRIBUTING.md`.
+
+### Known limitations
+
+- No audio (intentional for this milestone).
+- All art is placeholder (code-generated) and meant to be swapped for real art.
+- No persistence: unlocks, settings and high scores are not saved yet.
+- Frost is permanently locked (content stub).
+
+[Unreleased]: https://github.com/cassiocouto/donk-donk-3d/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/cassiocouto/donk-donk-3d/releases/tag/v0.1.0

@@ -1,0 +1,28 @@
+{
+	"//": "Shared VS Code settings for GDScript. Personal overrides go in a local settings file (git-ignored).",
+
+	"godot_tools.gdscript_lsp_server_host": "127.0.0.1",
+	"godot_tools.gdscript_lsp_server_port": 6005,
+
+	"[gdscript]": {
+		"editor.insertSpaces": false,
+		"editor.detectIndentation": false
+	},
+	"files.insertFinalNewline": true,
+	"files.trimTrailingWhitespace": true,
+
+	"files.associations": {
+		"*.tscn": "godot-scene",
+		"*.tres": "godot-resource",
+		"*.gd": "gdscript"
+	},
+
+	"//search": "Keep Godot's import cache out of search/watch.",
+	"files.exclude": {
+		"**/.godot": true
+	},
+	"search.exclude": {
+		"**/.godot": true,
+		"**/*.translation": true
+	}
+}
