@@ -1,0 +1,7 @@
+# gdlint (gdtoolkit) configuration. Install with: pip install "gdtoolkit==4.*"
+# Run: gdlint src tools tests   /   Format: gdformat src tools tests
+class-load-variable-name: '(([a-z_][a-z0-9_]*)|(_[a-z0-9_]*))$'
+function-arguments-number: 12
+max-line-length: 100
+max-file-lines: 1000
+tab-characters: 1
