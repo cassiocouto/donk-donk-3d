@@ -33,6 +33,9 @@ jobs:
       - name: Gameplay smoke test
         run: godot --headless res://tests/smoke_play.tscn
 
+      - name: Map reachability test
+        run: godot --headless res://tests/smoke_map.tscn
+
       # Optional lint (non-blocking): install gdtoolkit and check formatting.
       - name: gdlint (optional)
         continue-on-error: true

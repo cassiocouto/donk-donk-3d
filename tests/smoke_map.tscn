@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://dsmokemap0donk"]
+
+[ext_resource type="Script" path="res://tests/smoke_map.gd" id="1_sm"]
+
+[node name="SmokeMap" type="Node"]
+script = ExtResource("1_sm")

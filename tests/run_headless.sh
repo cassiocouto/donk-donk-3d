@@ -15,7 +15,7 @@ echo "== importing project =="
 "$GODOT" --headless --import >/dev/null 2>&1 || true
 
 fail=0
-for scene in tests/smoke_menus.tscn tests/smoke_play.tscn; do
+for scene in tests/smoke_menus.tscn tests/smoke_play.tscn tests/smoke_map.tscn; do
 	echo "== $scene =="
 	if "$GODOT" --headless "res://$scene"; then
 		echo "  passed"
