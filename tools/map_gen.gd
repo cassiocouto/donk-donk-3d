@@ -188,11 +188,11 @@ static func _neighbours(x: int, z: int, n: int) -> Array[int]:
 # ---------------------------------------------------------------------------
 
 static func _color_for(t: float) -> Color:
-	# valley green -> grass -> rock -> pale peak
-	var valley := Color("#27492f")
-	var grass := Color("#3a7a4a")
-	var rock := Color("#5d5b53")
-	var snow := Color("#c6ccd2")
+	# valley green -> grass -> rock -> pale peak (kept bright enough to read at night)
+	var valley := Color("#3c6b47")
+	var grass := Color("#5aa066")
+	var rock := Color("#7c7a70")
+	var snow := Color("#aeb6c4")
 	if t < 0.34:
 		return valley.lerp(grass, t / 0.34)
 	elif t < 0.7:
@@ -218,9 +218,11 @@ static func _build_mesh(data: TerrainData) -> ArrayMesh:
 
 	for z in data.grid_size:
 		for x in data.grid_size:
-			# Two triangles per quad (CCW seen from above).
-			for tri in [[Vector2i(x, z), Vector2i(x, z + 1), Vector2i(x + 1, z)],
-					[Vector2i(x + 1, z), Vector2i(x, z + 1), Vector2i(x + 1, z + 1)]]:
+			# Two triangles per quad. Winding chosen so generated normals point
+			# up (Godot front faces are clockwise) — otherwise the ground renders
+			# unlit.
+			for tri in [[Vector2i(x, z), Vector2i(x + 1, z), Vector2i(x, z + 1)],
+					[Vector2i(x + 1, z), Vector2i(x + 1, z + 1), Vector2i(x, z + 1)]]:
 				for p in tri:
 					st.set_color(vcol.call(p.x, p.y))
 					st.add_vertex(vpos.call(p.x, p.y))

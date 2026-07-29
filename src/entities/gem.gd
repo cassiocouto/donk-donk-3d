@@ -33,6 +33,10 @@ func _physics_process(delta: float) -> void:
 		_speed = minf(_speed + 600.0 * delta, 520.0)
 		global_position += to_player.normalized() * _speed * delta
 
+	# Ride the terrain surface.
+	if game and game.has_method("terrain_height"):
+		global_position.y = game.terrain_height(global_position.x, global_position.z)
+
 	if dist <= Tuning.GEM_PICKUP_DISTANCE:
 		if player.has_method("gain_xp"):
 			player.gain_xp(value)

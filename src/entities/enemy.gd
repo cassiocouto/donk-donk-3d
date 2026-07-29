@@ -50,7 +50,8 @@ func _physics_process(delta: float) -> void:
 	var dir := to_player.normalized() if dist > 0.001 else Vector3.ZERO
 	var vel := dir * speed + _knockback
 	global_position += vel * delta
-	global_position.y = 0.0
+	if game and game.has_method("terrain_height"):
+		global_position.y = game.terrain_height(global_position.x, global_position.z)
 	_knockback = _knockback.lerp(Vector3.ZERO, clampf(delta * 6.0, 0.0, 1.0))
 
 	# Face the player.

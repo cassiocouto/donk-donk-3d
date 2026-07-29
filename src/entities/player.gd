@@ -83,13 +83,17 @@ func _handle_movement(delta: float) -> void:
 
 	var vel := dir * move_speed + _knockback
 	global_position += vel * delta
-	global_position.y = 0.0
 	_knockback = _knockback.lerp(Vector3.ZERO, clampf(delta * 8.0, 0.0, 1.0))
 
 	# Clamp to the arena.
 	var lim := Tuning.ARENA_HALF_SIZE - 20.0
 	global_position.x = clampf(global_position.x, -lim, lim)
 	global_position.z = clampf(global_position.z, -lim, lim)
+
+	# Ride the terrain surface. The surface is slope-limited (fully walkable),
+	# so snapping Y here can never strand the player.
+	if game and game.has_method("terrain_height"):
+		global_position.y = game.terrain_height(global_position.x, global_position.z)
 
 	# Face + animate.
 	var moving := dir.length() > 0.05

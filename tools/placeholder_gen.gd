@@ -52,7 +52,6 @@ static func generate_all() -> void:
 	_build_rock()
 	_build_crystal()
 	print("[gen] generating arena environment...")
-	_build_ground_texture()
 	_build_arena()
 	print("[gen] generating UI (logo + icon)...")
 	_build_logo()
@@ -486,41 +485,15 @@ static func _build_crystal() -> void:
 	_save_scene(root, PROPS_DIR + "crystal.tscn")
 
 
-static func _build_ground_texture() -> void:
-	var size := 128
-	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
-	var base := Color(0.11, 0.15, 0.13, 1.0)
-	var line := Color(0.16, 0.22, 0.19, 1.0)
-	img.fill(base)
-	for i in range(0, size, 16):
-		for j in size:
-			img.set_pixel(i, j, line)
-			img.set_pixel(j, i, line)
-	img.save_png(ProjectSettings.globalize_path(ENV_DIR + "ground_grid.png"))
-
-
+## The arena is now ENVIRONMENT ONLY: sky, moonlight, moon and boundary walls.
+## The ground + scattered props come from the terrain generator
+## (`tools/map_gen.gd`, `assets/env/terrain_*.tscn`), which the Play and menu
+## scenes lay under this environment.
 static func _build_arena() -> void:
 	var root := Node3D.new()
 	root.name = "Arena"
 
 	var half := Tuning.ARENA_HALF_SIZE
-
-	# Ground plane with tiling grid texture
-	var ground := MeshInstance3D.new()
-	ground.name = "Ground"
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(half * 2.0, half * 2.0)
-	ground.mesh = pm
-	var gmat := StandardMaterial3D.new()
-	gmat.albedo_color = Color(0.8, 0.85, 0.82)
-	var tex := load(ENV_DIR + "ground_grid.png")
-	if tex:
-		gmat.albedo_texture = tex
-		gmat.uv1_scale = Vector3(half / 16.0, half / 16.0, 1.0)
-		gmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	gmat.roughness = 1.0
-	ground.material_override = gmat
-	_add(ground, root, root)
 
 	# Boundary walls (subtle dark border)
 	var wall_mat := _mat(Color("#241c30"))
@@ -545,28 +518,30 @@ static func _build_arena() -> void:
 	env.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
 	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color("#0a0a1e")
-	sky_mat.sky_horizon_color = Color("#241a3a")
-	sky_mat.ground_bottom_color = Color("#0a0a14")
-	sky_mat.ground_horizon_color = Color("#241a3a")
+	sky_mat.sky_top_color = Color("#141636")
+	sky_mat.sky_horizon_color = Color("#3a3560")
+	sky_mat.ground_bottom_color = Color("#12101f")
+	sky_mat.ground_horizon_color = Color("#2c2646")
 	sky_mat.sun_angle_max = 30.0
 	sky.sky_material = sky_mat
 	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.5
+	# Explicit ambient (the sky alone is too dark to light the terrain relief).
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("#565b80")
+	env.ambient_light_energy = 0.72
 	env.fog_enabled = true
 	env.fog_light_color = Color("#1a1830")
-	env.fog_density = 0.0012
+	env.fog_density = 0.0007
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	we.environment = env
 	_add(we, root, root)
 
-	# Moonlight
+	# Moonlight — bright enough that the terrain relief reads at night.
 	var light := DirectionalLight3D.new()
 	light.name = "Moonlight"
 	light.rotation = Vector3(deg_to_rad(-52), deg_to_rad(-40), 0)
-	light.light_color = Color("#aab4e0")
-	light.light_energy = 0.9
+	light.light_color = Color("#bcc6ee")
+	light.light_energy = 1.45
 	light.shadow_enabled = true
 	_add(light, root, root)
 
@@ -581,36 +556,6 @@ static func _build_arena() -> void:
 	moon.position = Vector3(-500, 620, -900)
 	moon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_add(moon, root, root)
-
-	# Scatter props deterministically (fixed seed => regenerable identically)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 0xD0_11_5E_ED
-	var tree_scene: PackedScene = load(PROPS_DIR + "tree.tscn")
-	var rock_scene: PackedScene = load(PROPS_DIR + "rock.tscn")
-	var crystal_scene: PackedScene = load(PROPS_DIR + "crystal.tscn")
-	var props := _add(Node3D.new(), root, root)
-	props.name = "Props"
-	var scatter_scenes := [tree_scene, rock_scene, crystal_scene]
-	for n in 60:
-		var scene: PackedScene = scatter_scenes[rng.randi() % scatter_scenes.size()]
-		if scene == null:
-			continue
-		var inst := scene.instantiate()
-		# Keep props away from the central spawn/play focus region
-		var pos := Vector3.ZERO
-		while true:
-			pos = Vector3(rng.randf_range(-half + 60, half - 60), 0,
-				rng.randf_range(-half + 60, half - 60))
-			if pos.length() > 160.0:
-				break
-		inst.position = pos
-		inst.rotation.y = rng.randf_range(0, TAU)
-		var s := rng.randf_range(0.7, 1.4)
-		inst.scale = Vector3(s, s, s)
-		props.add_child(inst)
-		# Only the instance root gets our owner; its internals stay owned by
-		# their own scene so pack() stores them as instances.
-		inst.owner = root
 
 	_save_scene(root, ENV_DIR + "arena.tscn")
 

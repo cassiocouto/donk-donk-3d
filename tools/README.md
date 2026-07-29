@@ -49,6 +49,46 @@ just overwrites the outputs.
 | Logo | `assets/ui/logo.png` | Chunky pixel "DONK DONK" wordmark (yellow / orange). |
 | App icon | `assets/ui/icon.png` | 128×128 blocky emblem. |
 
+## Terrain / map generator (`map_gen.gd`)
+
+A second generator builds the playable **terrain maps** — multiple hills and
+valleys, guaranteed free of unreachable or trappable zones.
+
+### Run it
+
+- **Editor:** open `tools/gen_map.gd`, then **File > Run**.
+- **Headless:**
+  ```sh
+  godot --headless --script res://tools/gen_map_headless.gd
+  godot --headless --import
+  ```
+
+### What it produces
+
+Per variant `i` (count in `src/data/maps.gd`):
+
+| Output | Path | Notes |
+| --- | --- | --- |
+| Terrain mesh | `assets/env/terrain_<i>.tscn` | Vertex-coloured low-poly surface (green valleys → pale peaks) + props scattered on it. |
+| Terrain data | `assets/env/terrain_<i>.tres` | `TerrainData` — a sampleable heightmap (`height_at()`), used at runtime so entities ride the surface. |
+
+### How reachability is guaranteed
+
+1. Build a heightmap from smooth radial **hills (+)** and **basins (−)**.
+2. Flatten the border so the arena walls always contain the play area.
+3. **Slope-limit** it: a thermal-style relaxation clamps every adjacent step to
+   at most `max_step` (a walkable slope). That makes the surface a single
+   connected, walkable manifold.
+4. **Verify**: a BFS flood-fill from the centre must reach 100% of cells before
+   the map is saved. `tests/smoke_map` re-checks this independently (from
+   several starts) in CI.
+
+Because entities snap their Y to the surface (no gravity, no falling), a
+walkable surface means every point is reachable — no traps.
+
+GPU-free like the rest of the tooling. Deterministic per seed; re-running
+overwrites.
+
 ## Design notes
 
 - **Single source of truth**: the roster lives in `src/data/roster.gd`. Add a

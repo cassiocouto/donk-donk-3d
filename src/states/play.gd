@@ -15,6 +15,7 @@ const CAMERA_ROT_SPEED := 2.2  # radians/sec when rotating the camera (Q/E, righ
 var _camera_yaw: float = 0.0
 
 var _world: Node3D
+var _terrain: TerrainData
 var _camera: Camera3D
 var _player: Player
 var _enemies_root: Node3D
@@ -61,6 +62,13 @@ func _build_world() -> void:
 	var arena_scene: PackedScene = load("res://assets/env/arena.tscn")
 	if arena_scene:
 		_world.add_child(arena_scene.instantiate())
+
+	# Pick a terrain variant for this run and lay it under the environment.
+	var idx := Maps.random_index()
+	_terrain = load(Maps.data_path(idx))
+	var terrain_scene: PackedScene = load(Maps.scene_path(idx))
+	if terrain_scene:
+		_world.add_child(terrain_scene.instantiate())
 
 	_enemies_root = Node3D.new()
 	_enemies_root.name = "Enemies"
@@ -214,6 +222,7 @@ func _spawn_enemy() -> void:
 	enemy.hp = Tuning.enemy_hp(_time)
 	enemy.speed = Tuning.enemy_speed(_time)
 	_enemies_root.add_child(enemy)
+	pos.y = terrain_height(pos.x, pos.z)
 	enemy.global_position = pos
 
 
@@ -223,6 +232,12 @@ func _spawn_enemy() -> void:
 
 func get_player() -> Player:
 	return _player
+
+
+## Surface height at world (x, z) for the active terrain. Entities snap their Y
+## to this so they ride the hills and valleys. Returns 0 if there's no terrain.
+func terrain_height(x: float, z: float) -> float:
+	return _terrain.height_at(x, z) if _terrain else 0.0
 
 
 func spawn_projectile(from: Vector3, dir: Vector3, stats: Dictionary) -> void:

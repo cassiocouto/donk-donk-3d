@@ -15,10 +15,17 @@ var _camera: Camera3D
 var _angle: float = 0.0
 
 
+## Which terrain variant to show behind the menus.
+@export var terrain_index: int = 0
+
+
 func _ready() -> void:
 	var arena_scene: PackedScene = load(ARENA)
 	if arena_scene:
 		add_child(arena_scene.instantiate())
+	var terrain_scene: PackedScene = load(Maps.scene_path(terrain_index))
+	if terrain_scene:
+		add_child(terrain_scene.instantiate())
 
 	_camera = Camera3D.new()
 	_camera.fov = 55.0

@@ -9,6 +9,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Procedural terrain maps with guaranteed reachability.** A new generator
+  (`tools/map_gen.gd`) builds maps with multiple hills and valleys from smooth
+  radial features, flattens the border, then **slope-limits** the heightmap so
+  every adjacent step is walkable — making the whole surface one connected
+  manifold with **no unreachable or trappable zones**. A BFS flood-fill
+  *verifies* 100% reachability before saving. GPU-free, deterministic, 3
+  variants; the game picks one per run.
+  - `TerrainData` resource with a bilinear `height_at()` sampler; `Maps`
+    single-source constants.
+  - Player, enemies, gems and projectiles ride the terrain surface; the camera
+    follows the player's height. The arena env was slimmed to sky/moon/walls;
+    ground + props now come from the terrain.
+  - `tests/smoke_map` independently re-verifies reachability, bounded slope and
+    relief for every variant (wired into `run_headless.sh` + CI).
+
 - **Gamepad support** across every screen (Xbox-style layout, auto-mapped by
   Godot): left stick / D-pad to move and navigate, A confirm, B back, Start
   pause, X cycle language, Y quit-to-menu from pause, splash advances on any

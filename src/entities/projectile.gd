@@ -46,6 +46,9 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	global_position += direction * speed * delta
+	# Hug the terrain at roughly enemy-body height so hits land on slopes.
+	if game and game.has_method("terrain_height"):
+		global_position.y = game.terrain_height(global_position.x, global_position.z) + 12.0
 	_life -= delta
 	if _life <= 0.0 or absf(global_position.x) > Tuning.ARENA_HALF_SIZE \
 			or absf(global_position.z) > Tuning.ARENA_HALF_SIZE:

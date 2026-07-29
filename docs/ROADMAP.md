@@ -18,6 +18,11 @@ a planning aid.
 
 ## Near term (polish the slice → `0.2.0`)
 
+- [x] **Procedural terrain maps** — hills/valleys, slope-limited + BFS-verified
+      reachable (see CHANGELOG). Follow-ups: biomes/palettes per map, terrain
+      hazards, height-aware enemy pathing/AI, and letting slope affect move
+      speed.
+
 - [ ] **Persistence** (`user://` save): settings (language, retro toggle,
       fullscreen), best run stats, and character unlocks. New `SaveState`
       autoload.
