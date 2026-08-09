@@ -5,6 +5,7 @@ before making changes. It captures the commands, conventions and the specific
 gotchas that bite in this codebase.
 
 Companion docs: [`README.md`](README.md) (players + setup),
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) (how it all works),
 [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) (conventions),
 [`tools/README.md`](tools/README.md) (the generator),
 [`docs/ROADMAP.md`](docs/ROADMAP.md) (what's next).

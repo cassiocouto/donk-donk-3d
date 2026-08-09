@@ -324,6 +324,8 @@ _All art below is code-generated placeholder — swap for real art anytime._
 
 ### Project docs
 
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — how the whole thing works,
+  written for people new to Godot / 3D. **Start here.**
 - [`CHANGELOG.md`](CHANGELOG.md) — release history.
 - [`docs/ROADMAP.md`](docs/ROADMAP.md) — planned next steps.
 - [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) — dev conventions.
