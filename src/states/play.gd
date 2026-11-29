@@ -37,7 +37,6 @@ var _subviewport: SubViewport
 var _texrect: TextureRect
 
 # Run state
-var _time: float = 0.0
 var _kills: int = 0
 var _pending_levelups: int = 0
 var _overlay_open: bool = false
@@ -185,8 +184,8 @@ func _toggle_retro() -> void:
 func _process(delta: float) -> void:
 	if _dead:
 		return
-	_time += delta
-	_hud.set_time(_time)
+	RunState.run_time += delta
+	_hud.set_time(RunState.run_time)
 	_update_camera_rotation(delta)
 	_follow_camera(delta)
 
@@ -233,9 +232,10 @@ func get_gate() -> Gate:
 	return director.gate if director else null
 
 
-## Seconds into the run; the clock every Tuning difficulty curve reads.
+## Seconds into the run (all stages); the clock every Tuning difficulty curve
+## reads. Lives in RunState so a stage swap can never reset it.
 func get_run_time() -> float:
-	return _time
+	return RunState.run_time
 
 
 ## Surface height at world (x, z) for the active terrain. Entities snap their Y
@@ -385,7 +385,7 @@ func _on_player_died() -> void:
 	if _dead:
 		return
 	_dead = true
-	RunState.record_result(_time, _player.level, _kills, RunState.stage)
+	RunState.record_result(RunState.run_time, _player.level, _kills, RunState.stage)
 	# Brief beat before the game-over screen.
 	await get_tree().create_timer(0.8).timeout
 	SceneManager.change_to(SceneManager.GAME_OVER)

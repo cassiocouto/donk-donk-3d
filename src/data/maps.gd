@@ -23,3 +23,11 @@ static func data_path(i: int) -> String:
 ## own index instead.
 static func random_index() -> int:
 	return randi() % COUNT
+
+
+## A random variant different from `current` (the next stage's map), so two
+## stages in a row never share a layout.
+static func random_other(current: int) -> int:
+	if COUNT < 2:
+		return 0
+	return (current + 1 + randi() % (COUNT - 1)) % COUNT

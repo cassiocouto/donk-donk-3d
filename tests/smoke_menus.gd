@@ -12,6 +12,7 @@ const SCENES := [
 	"res://src/states/splash.tscn",
 	"res://src/states/main_menu.tscn",
 	"res://src/states/character_select.tscn",
+	"res://src/states/game_over.tscn",
 ]
 
 

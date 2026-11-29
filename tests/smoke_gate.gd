@@ -5,7 +5,10 @@ extends Node
 ## the gate only inside its zone, charge only advances with the player inside,
 ## the spawner multiplies while charging, closing the READY gate swaps the
 ## stage, and exactly the enemies inside the zone at that moment come along
-## (with bonus HP) while level, upgrades and HP are kept. Run:
+## (with bonus HP) while level, upgrades and HP are kept. The new stage is a
+## different map, the run clock (RunState.run_time) keeps counting, the spawner
+## ramp reads that total time and never drops enemies on boulders, and a
+## second gate works the same way. Run:
 ##   godot --headless res://tests/smoke_gate.tscn
 ##
 ## Prints "GATE PASS" / "GATE FAIL" and sets the exit code.
@@ -113,6 +116,8 @@ func _run() -> void:
 		(e as Enemy).set_physics_process(false)  # no drifting in/out of the ring
 
 	# Run state that must survive the swap.
+	var old_variant: int = play.director.variant
+	RunState.run_time = 123.0
 	player.level = 4
 	player.damage = 77.0
 	player.hp = 63.0
@@ -148,6 +153,45 @@ func _run() -> void:
 	_check("followers got bonus hp", hp_ok)
 	_check("no follower on a boulder", on_rock == 0)
 	_check("carried list consumed", RunState.carried_enemies.is_empty())
+
+	# Stage 2 is a different map, and the run clock did not reset.
+	_check("new map variant (%d -> %d)" % [old_variant, play.director.variant],
+		play.director.variant != old_variant)
+	_check("run clock kept (%.1f)" % RunState.run_time, RunState.run_time >= 123.0)
+	await _frames(10)
+	_check("run clock keeps counting", RunState.run_time > 123.0)
+	_check("hud time is the run time", play._hud._time_label.text == "02:03")
+
+	# The ramp reads total run time, and spawns never land on boulders.
+	var hp_at := Tuning.enemy_hp(RunState.run_time)
+	var on_rock2 := 0
+	var spawned := 0
+	var hp_ramp := true
+	for _i in 150:
+		var e := play.spawner.spawn_enemy() as Enemy
+		if e == null:
+			continue
+		spawned += 1
+		hp_ramp = hp_ramp and absf(e.hp - hp_at) < 1.0
+		if t.circle_blocked(Vector2(e.global_position.x, e.global_position.z),
+				Tuning.ENEMY_RADIUS - 0.01):
+			on_rock2 += 1
+	_check("spawner placed %d enemies, none on a boulder" % spawned,
+		spawned > 100 and on_rock2 == 0)
+	_check("spawned hp follows the total run time", hp_ramp)
+
+	# A second gate: stage 2 -> 3 works the same way.
+	play.clear_stage_entities()
+	await _frames(1)
+	var g2: Gate = play.get_gate()
+	_place(player, g2.global_position + Vector3(5, 0, 0))
+	await _frames(2)
+	await _interact()
+	g2.advance(Tuning.GATE_CHARGE_TIME + 1.0)
+	await _interact()
+	await _frames(3)
+	_check("second gate -> stage 3", RunState.stage == 3 and play.get_gate() != g2)
+	_check("nobody inside -> nobody followed", play._enemies_root.get_child_count() == 0)
 
 	play.queue_free()
 	await _frames(2)

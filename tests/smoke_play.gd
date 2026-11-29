@@ -37,7 +37,7 @@ func _run() -> void:
 	_check("hud built", play._hud != null)
 
 	# --- Spawner: force game time forward and spawn a batch ---
-	play._time = 30.0
+	RunState.run_time = 30.0
 	play.spawner.spawn_batch()  # force an immediate batch
 	for _i in 6:
 		play.spawner.spawn_enemy()

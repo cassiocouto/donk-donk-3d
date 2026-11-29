@@ -6,10 +6,11 @@ class_name StageDirector
 ## closes. The play scene stays the hub entities talk to and delegates here.
 ##
 ## Stage transition (door closed): bump `RunState.stage`, stash the captured
-## enemies in `RunState.carried_enemies`, clear the old stage's entities, load
-## the next map, put the player on its start cell, and re-spawn the followers
-## around them. The Player node itself is kept, so level, upgrades and HP carry
-## over untouched.
+## enemies in `RunState.carried_enemies`, clear the old stage's entities (gems
+## left on the floor are lost), load a DIFFERENT map variant, put the player on
+## its start cell, and re-spawn the followers around them. The Player node
+## itself is kept, so level, upgrades and HP carry over untouched; the run
+## clock (`RunState.run_time`) keeps running, so difficulty never resets.
 
 signal stage_started(stage: int)
 
@@ -107,7 +108,7 @@ func _advance_stage(carried: Array) -> void:
 	RunState.stage += 1
 	RunState.carried_enemies = carried
 	game.clear_stage_entities()
-	load_stage(variant)
+	load_stage(Maps.random_other(variant))
 	var followers := spawner.spawn_carried(RunState.carried_enemies, start_position())
 	RunState.carried_enemies = []
 	game.snap_camera()

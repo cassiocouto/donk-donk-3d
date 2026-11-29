@@ -10,6 +10,9 @@ extends Node
 var selected_character: Resource = null
 
 ## The live run. Reset by `begin_run()` when Play starts; survives stage swaps.
+## Seconds into the run, across ALL stages. This is the `t` every difficulty
+## curve in Tuning reads, so the ramp never resets when a new stage loads.
+var run_time: float = 0.0
 ## Current stage number (1-based).
 var stage: int = 1
 ## Enemies captured by the gate on the way out of a stage: [{hp, speed}, ...].
@@ -24,8 +27,9 @@ var last_kills: int = 0
 var last_stage: int = 1
 
 
-## Fresh run: stage 1, nothing carried. Called by Play on entry.
+## Fresh run: clock at 0, stage 1, nothing carried. Called by Play on entry.
 func begin_run() -> void:
+	run_time = 0.0
 	stage = 1
 	carried_enemies = []
 
