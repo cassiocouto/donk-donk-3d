@@ -82,7 +82,11 @@ func _handle_movement(delta: float) -> void:
 		dir = dir.rotated(Vector3.UP, game.get_camera_yaw())
 
 	var vel := dir * move_speed + _knockback
-	global_position += vel * delta
+	var target_pos := global_position + vel * delta
+	# Boulders: slide along blocked cells instead of passing through them.
+	if game and game.has_method("resolve_move"):
+		target_pos = game.resolve_move(global_position, target_pos, Tuning.PLAYER_RADIUS)
+	global_position = target_pos
 	_knockback = _knockback.lerp(Vector3.ZERO, clampf(delta * 8.0, 0.0, 1.0))
 
 	# Clamp to the arena.

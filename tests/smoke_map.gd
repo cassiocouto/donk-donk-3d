@@ -4,7 +4,10 @@ extends Node
 ## INDEPENDENTLY re-verifies (its own BFS, not the generator's) that every
 ## terrain variant is fully reachable — no unreachable or trappable zones — that
 ## no adjacent step exceeds the walkable limit, and that the terrain actually has
-## relief (highs and lows). Run:
+## relief (highs and lows). It also re-verifies the boulder mask with its own
+## cell BFS: start/gate are free, every free cell is connected, the gate is the
+## farthest gate-capable free cell, and a start->gate corridor at least
+## Tuning.MAP_MIN_PATH_WIDTH cells wide exists. Run:
 ##   godot --headless res://tests/smoke_map.tscn
 ##
 ## Prints "MAP PASS" / "MAP FAIL" and sets the exit code.
@@ -63,12 +66,18 @@ func _verify_variant(i: int) -> void:
 	var relief := data.max_height - data.min_height
 	_check("variant %d has relief (%.1f units)" % [i, relief], relief > 80.0)
 
-	# 4) The visual scene instantiates.
+	# 4) Obstacles: mask, start/gate, connectivity, wide start->gate path.
+	_verify_obstacles(i, data)
+
+	# 5) The visual scene instantiates (with its boulders).
 	var scene: PackedScene = load(Maps.scene_path(i))
 	var ok_scene := scene != null
 	if ok_scene:
 		var inst := scene.instantiate()
 		ok_scene = inst.get_node_or_null("Mesh") != null
+		var boulders := inst.get_node_or_null("Boulders") as MultiMeshInstance3D
+		_check("variant %d one boulder per blocked cell" % i, boulders != null
+			and boulders.multimesh.instance_count == _count_blocked(data))
 		inst.free()
 	_check("variant %d scene instantiates" % i, ok_scene)
 
@@ -100,3 +109,97 @@ func _flood(h: PackedFloat32Array, n: int, start: int, climb: float) -> int:
 				count += 1
 				stack.push_back(nb)
 	return count
+
+
+# ---------------------------------------------------------------------------
+# Obstacle mask (independent of tools/map_gen.gd)
+# ---------------------------------------------------------------------------
+
+func _verify_obstacles(i: int, data: TerrainData) -> void:
+	var g := data.grid_size
+	var b := data.blocked
+	_check("variant %d mask sized (%d cells)" % [i, b.size()], b.size() == g * g)
+	if b.size() != g * g:
+		return
+	var nb := _count_blocked(data)
+	_check("variant %d has obstacles (%d blocked)" % [i, nb], nb > g * g / 20)
+	_check("variant %d start free" % i, _free(b, g, data.start_cell))
+	_check("variant %d gate free" % i, _free(b, g, data.gate_cell))
+	_check("variant %d gate footprint clear" % i,
+		_square_free(b, g, data.gate_cell, Tuning.MAP_GATE_CLEAR))
+
+	# Every free cell connected: BFS from the start AND from the gate reach all.
+	var free_total := g * g - nb
+	var from_start := _cell_bfs(b, g, data.start_cell, 0)
+	var from_gate := _cell_bfs(b, g, data.gate_cell, 0)
+	_check("variant %d all %d free cells connected (from start)" % [i, free_total],
+		_reached(from_start) == free_total)
+	_check("variant %d all free cells connected (from gate)" % i,
+		_reached(from_gate) == free_total)
+
+	# The gate is the farthest free cell (BFS) among cells that can host it.
+	var best := -1
+	for idx in g * g:
+		var c := Vector2i(idx % g, idx / g)
+		if from_start[idx] > best and _square_free(b, g, c, Tuning.MAP_GATE_CLEAR):
+			best = from_start[idx]
+	var gd := from_start[data.gate_cell.y * g + data.gate_cell.x]
+	_check("variant %d gate is farthest gate-capable cell (%d == %d)" % [i, gd, best],
+		gd == best and gd == data.gate_distance and gd > g / 2)
+
+	# A corridor >= MAP_MIN_PATH_WIDTH wide: BFS over cells whose whole
+	# width×width square is free must reach the gate from the start.
+	var r := (Tuning.MAP_MIN_PATH_WIDTH - 1) / 2
+	var wide := _cell_bfs(b, g, data.start_cell, r)
+	_check("variant %d %d-wide path start->gate" % [i, Tuning.MAP_MIN_PATH_WIDTH],
+		wide[data.gate_cell.y * g + data.gate_cell.x] >= 0)
+
+
+func _count_blocked(data: TerrainData) -> int:
+	var n := 0
+	for v in data.blocked:
+		if v != 0:
+			n += 1
+	return n
+
+
+func _free(b: PackedByteArray, g: int, c: Vector2i) -> bool:
+	return c.x >= 0 and c.y >= 0 and c.x < g and c.y < g and b[c.y * g + c.x] == 0
+
+
+func _square_free(b: PackedByteArray, g: int, c: Vector2i, r: int) -> bool:
+	for dz in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			if not _free(b, g, c + Vector2i(dx, dz)):
+				return false
+	return true
+
+
+## BFS over free cells; with r > 0 a cell only counts if its (2r+1)^2 square
+## is free (erosion). Returns per-cell distance, -1 = unreached.
+func _cell_bfs(b: PackedByteArray, g: int, start: Vector2i, r: int) -> PackedInt32Array:
+	var dist := PackedInt32Array()
+	dist.resize(g * g)
+	dist.fill(-1)
+	if not _square_free(b, g, start, r):
+		return dist
+	var queue: Array[Vector2i] = [start]
+	dist[start.y * g + start.x] = 0
+	var head := 0
+	while head < queue.size():
+		var c := queue[head]
+		head += 1
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n: Vector2i = c + d
+			if _square_free(b, g, n, r) and dist[n.y * g + n.x] < 0:
+				dist[n.y * g + n.x] = dist[c.y * g + c.x] + 1
+				queue.append(n)
+	return dist
+
+
+func _reached(dist: PackedInt32Array) -> int:
+	var n := 0
+	for d in dist:
+		if d >= 0:
+			n += 1
+	return n

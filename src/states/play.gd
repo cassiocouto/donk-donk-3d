@@ -48,6 +48,10 @@ func _ready() -> void:
 	_build_world()
 	_apply_render_mode()
 
+	# Spawn the player in the map's start cell (always free).
+	var start := _terrain.cell_center(_terrain.start_cell) if _terrain else Vector2.ZERO
+	_player.global_position = Vector3(start.x, terrain_height(start.x, start.y), start.y)
+
 	# Now that the world is in the tree, seat the camera on the player.
 	_camera.global_position = _player.global_position + _camera_offset()
 	_camera.look_at(_player.global_position, Vector3.UP)
@@ -210,12 +214,21 @@ func _update_spawner(delta: float) -> void:
 
 
 func _spawn_enemy() -> void:
-	var angle := randf() * TAU
-	var dist := randf_range(Tuning.SPAWN_RING_MIN, Tuning.SPAWN_RING_MAX)
-	var pos := _player.global_position + Vector3(cos(angle) * dist, 0, sin(angle) * dist)
+	# Random point on the spawn ring, re-rolled if it lands on a boulder.
+	var pos := Vector3.ZERO
+	var placed := false
 	var lim := Tuning.ARENA_HALF_SIZE - 20.0
-	pos.x = clampf(pos.x, -lim, lim)
-	pos.z = clampf(pos.z, -lim, lim)
+	for _try in Tuning.SPAWN_PLACEMENT_TRIES:
+		var angle := randf() * TAU
+		var dist := randf_range(Tuning.SPAWN_RING_MIN, Tuning.SPAWN_RING_MAX)
+		pos = _player.global_position + Vector3(cos(angle) * dist, 0, sin(angle) * dist)
+		pos.x = clampf(pos.x, -lim, lim)
+		pos.z = clampf(pos.z, -lim, lim)
+		if _terrain == null or not _terrain.circle_blocked(Vector2(pos.x, pos.z), Tuning.ENEMY_RADIUS):
+			placed = true
+			break
+	if not placed:
+		return
 
 	var enemy := Enemy.new()
 	enemy.game = self
@@ -238,6 +251,15 @@ func get_player() -> Player:
 ## to this so they ride the hills and valleys. Returns 0 if there's no terrain.
 func terrain_height(x: float, z: float) -> float:
 	return _terrain.height_at(x, z) if _terrain else 0.0
+
+
+## Slide a circle of radius `r` from `from` toward `to` without entering a
+## boulder cell (Y is carried through; callers re-snap it to the terrain).
+func resolve_move(from: Vector3, to: Vector3, r: float) -> Vector3:
+	if _terrain == null:
+		return to
+	var p := _terrain.resolve_move(Vector2(from.x, from.z), Vector2(to.x, to.z), r)
+	return Vector3(p.x, to.y, p.y)
 
 
 func spawn_projectile(from: Vector3, dir: Vector3, stats: Dictionary) -> void:

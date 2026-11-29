@@ -94,9 +94,49 @@ func _run() -> void:
 		_check("overlay closed after pick", not is_instance_valid(overlay) or overlay.is_queued_for_deletion())
 		_check("sim resumed (not paused)", not get_tree().paused)
 
+	# --- Boulders block the player: walk into one and stay out of it ---
+	var terrain: TerrainData = play._terrain
+	var wall := _free_cell_left_of_boulder(terrain)
+	_check("found a boulder to walk into", wall.x >= 0)
+	if wall.x >= 0:
+		var c := terrain.cell_center(wall)
+		player.global_position = Vector3(c.x, 0, c.y)
+		Input.action_press("move_right")  # camera yaw 0 -> +X, into the boulder
+		var inside := false
+		for _i in 40:
+			await get_tree().physics_frame
+			var p := Vector2(player.global_position.x, player.global_position.z)
+			inside = inside or terrain.circle_blocked(p, Tuning.PLAYER_RADIUS - 0.01)
+		Input.action_release("move_right")
+		_check("player stopped by boulder", not inside
+			and terrain.cell_at(player.global_position.x, player.global_position.z) == wall)
+
 	# --- Let the real loop run for a bit; assert no crash ---
 	await _frames(30)
 	_check("loop alive", is_instance_valid(play))
 
+	# --- Nothing ends up inside a boulder ---
+	var stuck := 0
+	for e in play._enemies_root.get_children():
+		var n := e as Node3D
+		if terrain.is_blocked_at(n.global_position.x, n.global_position.z):
+			stuck += 1
+	_check("no enemy inside a boulder (%d)" % stuck, stuck == 0)
+
 	print("SIM ", "PASS" if _fails.is_empty() else "FAIL " + str(_fails))
 	get_tree().quit(0 if _fails.is_empty() else 1)
+
+
+## A free cell whose +X neighbour is a boulder (and whose own surroundings are
+## free, so only the boulder can stop the player). (-1,-1) if none.
+func _free_cell_left_of_boulder(t: TerrainData) -> Vector2i:
+	for z in range(2, t.grid_size - 2):
+		for x in range(2, t.grid_size - 2):
+			var c := Vector2i(x, z)
+			if t.is_blocked_cell(c) or not t.is_blocked_cell(c + Vector2i(1, 0)):
+				continue
+			if t.is_blocked_cell(c + Vector2i(-1, 0)) or t.is_blocked_cell(c + Vector2i(0, 1)) \
+					or t.is_blocked_cell(c + Vector2i(0, -1)):
+				continue
+			return c
+	return Vector2i(-1, -1)

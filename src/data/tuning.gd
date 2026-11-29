@@ -28,6 +28,7 @@ const ENEMY_KNOCKBACK_ON_CONTACT := 60.0
 const MAX_ENEMIES := 220
 const SPAWN_RING_MIN := 360.0
 const SPAWN_RING_MAX := 430.0
+const SPAWN_PLACEMENT_TRIES := 8  # re-roll a spawn point that lands on a boulder
 
 # --- XP gems ---------------------------------------------------------------
 const GEM_VALUE := 1
@@ -36,6 +37,33 @@ const GEM_PICKUP_DISTANCE := 12.0
 # --- Arena -----------------------------------------------------------------
 ## Half-extent of the playable square (world units from centre).
 const ARENA_HALF_SIZE := 900.0
+
+# --- Obstacles (boulder cells on the terrain grid) -------------------------
+## Collision radii for circle-vs-cell movement (must stay < half a cell so a
+## 1-cell gap is passable).
+const PLAYER_RADIUS := 8.0
+const ENEMY_RADIUS := 9.0
+
+## Map generator: boulder clusters. Counts/sizes are in CELLS.
+const MAP_BLOCKED_FRACTION := 0.16   # stop adding clusters past this coverage
+const MAP_MAX_CLUSTERS := 90         # hard cap per attempt
+const MAP_RIDGE_CHANCE := 0.6        # ridge (wall) vs blob (pile)
+const MAP_RIDGE_LEN_MIN := 5
+const MAP_RIDGE_LEN_MAX := 13
+const MAP_RIDGE_WOBBLE := 0.35       # radians of heading drift per ridge step
+const MAP_BLOB_RADIUS_MIN := 1.0
+const MAP_BLOB_RADIUS_MAX := 2.6
+const MAP_BLOB_EDGE_KEEP := 0.7      # chance an outer blob cell survives (ragged edge)
+const MAP_EDGE_CLEAR := 1            # free ring of cells along the map border
+const MAP_START_CLEAR := 5.0         # free disc radius around the start cell
+const MAP_GATE_CLEAR := 3            # gate needs a free (2r+1)^2 footprint
+const MAP_MIN_PATH_WIDTH := 3        # start->gate path must be this many cells wide
+const MAP_GEN_RETRIES := 16          # re-roll layouts that fail verification
+const MAP_GATE_PAD_FALLOFF := 3.0    # cells of blend around the flattened gate pad
+
+# --- Stage gate ------------------------------------------------------------
+## World radius of the gate zone (charging + closing only count inside it).
+const GATE_RADIUS := 100.0
 
 
 ## Seconds between spawn batches at survival time `t`.

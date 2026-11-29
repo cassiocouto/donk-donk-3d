@@ -49,7 +49,10 @@ func _physics_process(delta: float) -> void:
 	# Chase.
 	var dir := to_player.normalized() if dist > 0.001 else Vector3.ZERO
 	var vel := dir * speed + _knockback
-	global_position += vel * delta
+	var target_pos := global_position + vel * delta
+	if game and game.has_method("resolve_move"):
+		target_pos = game.resolve_move(global_position, target_pos, Tuning.ENEMY_RADIUS)
+	global_position = target_pos
 	if game and game.has_method("terrain_height"):
 		global_position.y = game.terrain_height(global_position.x, global_position.z)
 	_knockback = _knockback.lerp(Vector3.ZERO, clampf(delta * 6.0, 0.0, 1.0))

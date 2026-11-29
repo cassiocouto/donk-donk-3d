@@ -51,6 +51,7 @@ static func generate_all() -> void:
 	_build_tree()
 	_build_rock()
 	_build_crystal()
+	_build_boulder()
 	print("[gen] generating arena environment...")
 	_build_arena()
 	print("[gen] generating UI (logo + icon)...")
@@ -483,6 +484,75 @@ static func _build_crystal() -> void:
 	side.material_override = mat
 	_add(side, root, root)
 	_save_scene(root, PROPS_DIR + "crystal.tscn")
+
+
+## Boulder: the obstacle that fills one blocked terrain cell. A single
+## MeshInstance3D named "Mesh" (the terrain generator instances its mesh through
+## a MultiMesh, one per blocked cell), so the material lives on the mesh surface.
+## Footprint is a touch wider than a cell so neighbouring boulders merge into a
+## solid ridge; a skirt below y=0 hides the gap on slopes.
+static func _build_boulder() -> void:
+	var root := Node3D.new()
+	root.name = "Boulder"
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3131
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Two jittered, tapered lumps: a big base and a smaller cap offset to one side.
+	_add_lump(st, rng, Vector3(0, 0, 0), Vector3(16.0, 24.0, 16.0), 12.0, Color("#6a6e78"))
+	_add_lump(st, rng, Vector3(3, 18, -2), Vector3(10.0, 14.0, 10.0), 0.0, Color("#7b808b"))
+	st.generate_normals()  # flat per-face normals -> faceted low-poly rock
+	var mesh := st.commit()
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.roughness = 1.0
+	m.metallic_specular = 0.1
+	mesh.surface_set_material(0, m)
+	var mi := MeshInstance3D.new()
+	mi.name = "Mesh"
+	mi.mesh = mesh
+	_add(mi, root, root)
+	_save_scene(root, PROPS_DIR + "boulder.tscn")
+
+
+## Append a jittered, top-tapered box ("lump") to `st`: half-extents `half`
+## (x, height, z) sitting on `base`, extending `skirt` units below it.
+static func _add_lump(
+	st: SurfaceTool, rng: RandomNumberGenerator, base: Vector3, half: Vector3,
+	skirt: float, color: Color
+) -> void:
+	var corners: Array[Vector3] = []
+	for top in [false, true]:
+		for sz in [-1.0, 1.0]:
+			for sx in [-1.0, 1.0]:
+				var taper := rng.randf_range(0.45, 0.75) if top else rng.randf_range(0.9, 1.05)
+				var y := half.y * rng.randf_range(0.8, 1.0) if top else -skirt
+				corners.append(base + Vector3(sx * half.x * taper, y, sz * half.z * taper))
+	# corner index = top*4 + z*2 + x
+	var centre := base + Vector3(0, half.y * 0.4, 0)
+	var faces := [
+		[0, 1, 3, 2], [4, 5, 7, 6],  # bottom, top
+		[0, 1, 5, 4], [2, 3, 7, 6],  # -z, +z
+		[0, 2, 6, 4], [1, 3, 7, 5],  # -x, +x
+	]
+	for f in faces:
+		var shade := color.darkened(rng.randf_range(0.0, 0.18))
+		var q: Array[Vector3] = [corners[f[0]], corners[f[1]], corners[f[2]], corners[f[3]]]
+		_add_tri_outward(st, q[0], q[1], q[2], centre, shade)
+		_add_tri_outward(st, q[0], q[2], q[3], centre, shade)
+
+
+## Add triangle a,b,c wound so `generate_normals()` points AWAY from `inside`
+## (SurfaceTool's normal is (c-a)x(b-a); see the winding gotcha in AGENTS.md).
+static func _add_tri_outward(
+	st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, inside: Vector3, color: Color
+) -> void:
+	var n := (c - a).cross(b - a)
+	var out := (a + b + c) / 3.0 - inside
+	var tri := [a, b, c] if n.dot(out) >= 0.0 else [a, c, b]
+	for v in tri:
+		st.set_color(color)
+		st.add_vertex(v)
 
 
 ## The arena is now ENVIRONMENT ONLY: sky, moonlight, moon and boundary walls.

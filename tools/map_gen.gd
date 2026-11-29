@@ -10,6 +10,13 @@ class_name MapGen
 ## zones**. A flood-fill (BFS) then *verifies* 100% reachability before the map
 ## is saved.
 ##
+## Obstacles: boulder clusters (ridges + blobs) are scattered over the CELL grid
+## by rules (see `_scatter_obstacles`). Any free pocket cut off from the start is
+## filled, so every free cell connects to every other. The gate goes in the free
+## cell farthest from the start (BFS distance) that can host its footprint, and
+## a BFS over the eroded free set proves a start->gate path at least
+## `Tuning.MAP_MIN_PATH_WIDTH` cells wide. Layouts failing that are re-rolled.
+##
 ## Output per variant `i` (see `src/data/maps.gd`):
 ##   assets/env/terrain_<i>.tscn  — visual mesh (vertex-coloured) + scattered props
 ##   assets/env/terrain_<i>.tres  — TerrainData (sampleable heightmap)
@@ -34,14 +41,16 @@ static func generate_all() -> void:
 		var data := generate(1000 + i * 101)
 		_build_scene(i, data)
 		ResourceSaver.save(data, Maps.data_path(i))
-		print("[map] variant %d: reachable=%s  min=%.1f max=%.1f step=%.1f" % [
-			i, ("100%" if data.connected else "FAILED"),
-			data.min_height, data.max_height, data.max_step])
+		print(("[map] variant %d: reachable=%s  wide_path=%s  blocked=%d/%d  start=%s"
+			+ "  gate=%s (bfs %d)  min=%.1f max=%.1f") % [
+			i, ("100%" if data.connected else "FAILED"), data.wide_path,
+			_count_blocked(data.blocked), data.cell_count(), data.start_cell,
+			data.gate_cell, data.gate_distance, data.min_height, data.max_height])
 	print("[map] DONE. %d variants generated." % Maps.COUNT)
 
 
-## Build one TerrainData for `seed`: heightmap -> border falloff -> slope-limit
-## -> BFS verify.
+## Build one TerrainData for `seed`: heightmap -> border falloff -> obstacles +
+## gate -> flatten gate pad -> slope-limit -> BFS verify.
 static func generate(seed: int) -> TerrainData:
 	var half := Tuning.ARENA_HALF_SIZE
 	var span := half * 2.0
@@ -84,6 +93,9 @@ static func generate(seed: int) -> TerrainData:
 			h *= smoothstep(0.0, EDGE_MARGIN, edge)
 			heights[z * n + x] = h
 
+	var obstacles := _scatter_obstacles(rng, GRID)
+	_flatten_pad(heights, n, obstacles["gate"], Tuning.GATE_RADIUS / cell + 1.0)
+
 	_slope_limit(heights, n, max_step)
 
 	var report := _reachability(heights, n, max_step + 0.01)
@@ -97,10 +109,231 @@ static func generate(seed: int) -> TerrainData:
 	data.seed = seed
 	data.min_height = report["min"]
 	data.max_height = report["max"]
-	data.connected = report["connected"]
+	data.blocked = obstacles["blocked"]
+	data.start_cell = obstacles["start"]
+	data.gate_cell = obstacles["gate"]
+	data.gate_distance = obstacles["gate_distance"]
+	data.wide_path = obstacles["wide_path"]
+	# Heights must be walkable AND every free cell must connect to every other.
+	data.connected = report["connected"] and obstacles["free_connected"]
 	if not data.connected:
 		push_error("[map] seed %d NOT fully reachable (%.2f%%)!" % [seed, report["fraction"] * 100.0])
+	if not data.wide_path:
+		push_error("[map] seed %d has no %d-wide start->gate path!" % [
+			seed, Tuning.MAP_MIN_PATH_WIDTH])
 	return data
+
+
+# ---------------------------------------------------------------------------
+# Obstacles (boulder cells) + start/gate placement
+# ---------------------------------------------------------------------------
+
+## Scatter boulder clusters on a g×g cell grid and place start + gate.
+##
+## Rules:
+##   1. The start is a random cell far enough from the border to have its clear
+##      disc (MAP_START_CLEAR) fully inside the map.
+##   2. Clusters are RIDGES (wobbly walls, 1–2 cells thick — they make the
+##      chokepoints) or BLOBS (ragged round piles), until MAP_BLOCKED_FRACTION of
+##      the cells are covered or MAP_MAX_CLUSTERS have been tried.
+##   3. No boulder inside the start disc or on the MAP_EDGE_CLEAR border ring.
+##   4. Free pockets the start can't reach are filled (all free cells connect).
+##   5. Gate = the free cell with the greatest BFS distance from the start whose
+##      (2·MAP_GATE_CLEAR+1)² footprint is entirely free and in bounds.
+##   6. A BFS over the ERODED free set (cells whose whole MAP_MIN_PATH_WIDTH-wide
+##      square is free) must reach the gate from the start: that is the proof of
+##      a path at least that wide. Otherwise re-roll (MAP_GEN_RETRIES times).
+static func _scatter_obstacles(rng: RandomNumberGenerator, g: int) -> Dictionary:
+	var result := {}
+	for attempt in Tuning.MAP_GEN_RETRIES:
+		result = _try_layout(rng, g)
+		if result["wide_path"] and result["free_connected"]:
+			return result
+		print("[map]   layout attempt %d failed verification, re-rolling" % attempt)
+	return result
+
+
+static func _try_layout(rng: RandomNumberGenerator, g: int) -> Dictionary:
+	var blocked := PackedByteArray()
+	blocked.resize(g * g)
+	var m := int(ceil(Tuning.MAP_START_CLEAR)) + Tuning.MAP_EDGE_CLEAR + 1
+	var start := Vector2i(rng.randi_range(m, g - 1 - m), rng.randi_range(m, g - 1 - m))
+
+	var target := int(g * g * Tuning.MAP_BLOCKED_FRACTION)
+	var count := 0
+	for _c in Tuning.MAP_MAX_CLUSTERS:
+		if count >= target:
+			break
+		var cells: Array[Vector2i] = (
+			_ridge_cells(rng, g) if rng.randf() < Tuning.MAP_RIDGE_CHANCE
+			else _blob_cells(rng, g))
+		for c in cells:
+			if not _may_block(c, g, start):
+				continue
+			var i := c.y * g + c.x
+			if blocked[i] == 0:
+				blocked[i] = 1
+				count += 1
+
+	# Rule 4: fill unreachable free pockets.
+	var dist := cell_bfs(blocked, g, start)
+	for i in g * g:
+		if blocked[i] == 0 and dist[i] < 0:
+			blocked[i] = 1
+
+	# Rule 5: farthest gate-capable cell.
+	var gate := start
+	var best := -1
+	for i in g * g:
+		if dist[i] > best and blocked[i] == 0:
+			var c := Vector2i(i % g, i / g)
+			if square_free(blocked, g, c, Tuning.MAP_GATE_CLEAR):
+				best = dist[i]
+				gate = c
+
+	# Rule 6 + the connectivity proof.
+	var radius := (Tuning.MAP_MIN_PATH_WIDTH - 1) / 2
+	var wide := eroded_bfs(blocked, g, start, radius)
+	return {
+		"blocked": blocked,
+		"start": start,
+		"gate": gate,
+		"gate_distance": best,
+		"wide_path": best > 0 and wide[gate.y * g + gate.x] >= 0,
+		"free_connected": free_cells_connected(blocked, g, start),
+	}
+
+
+static func _may_block(c: Vector2i, g: int, start: Vector2i) -> bool:
+	var e := Tuning.MAP_EDGE_CLEAR
+	if c.x < e or c.y < e or c.x >= g - e or c.y >= g - e:
+		return false
+	return Vector2(c - start).length() > Tuning.MAP_START_CLEAR
+
+
+## A wobbly wall: walk a heading for N cells, drifting a little each step.
+static func _ridge_cells(rng: RandomNumberGenerator, g: int) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var p := Vector2(rng.randf_range(0, g), rng.randf_range(0, g))
+	var heading := rng.randf() * TAU
+	var thick := rng.randi_range(1, 2)
+	var length := rng.randi_range(Tuning.MAP_RIDGE_LEN_MIN, Tuning.MAP_RIDGE_LEN_MAX)
+	for _s in length:
+		var c := Vector2i(floori(p.x), floori(p.y))
+		out.append(c)
+		if thick > 1:
+			# Thicken sideways (perpendicular to the heading).
+			var side := Vector2(-sin(heading), cos(heading))
+			out.append(Vector2i(floori(p.x + side.x), floori(p.y + side.y)))
+		p += Vector2(cos(heading), sin(heading))
+		heading += rng.randf_range(-Tuning.MAP_RIDGE_WOBBLE, Tuning.MAP_RIDGE_WOBBLE)
+	return out
+
+
+## A ragged round pile.
+static func _blob_cells(rng: RandomNumberGenerator, g: int) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var centre := Vector2(rng.randf_range(0, g), rng.randf_range(0, g))
+	var r := rng.randf_range(Tuning.MAP_BLOB_RADIUS_MIN, Tuning.MAP_BLOB_RADIUS_MAX)
+	var ri := ceili(r)
+	for dz in range(-ri, ri + 1):
+		for dx in range(-ri, ri + 1):
+			var c := Vector2i(floori(centre.x) + dx, floori(centre.y) + dz)
+			var d := (Vector2(c) + Vector2(0.5, 0.5)).distance_to(centre)
+			if d > r:
+				continue
+			# Outer ring cells survive only sometimes -> ragged silhouette.
+			if d > r - 1.0 and rng.randf() > Tuning.MAP_BLOB_EDGE_KEEP:
+				continue
+			out.append(c)
+	return out
+
+
+## 4-neighbour BFS distances over free cells from `start` (-1 = unreached).
+static func cell_bfs(blocked: PackedByteArray, g: int, start: Vector2i) -> PackedInt32Array:
+	return _bfs(blocked, g, start, -1)
+
+
+## BFS restricted to cells whose (2r+1)^2 square is all free: reaching a cell
+## this way proves a corridor at least 2r+1 cells wide.
+static func eroded_bfs(
+	blocked: PackedByteArray, g: int, start: Vector2i, r: int
+) -> PackedInt32Array:
+	return _bfs(blocked, g, start, r)
+
+
+static func _bfs(blocked: PackedByteArray, g: int, start: Vector2i, r: int) -> PackedInt32Array:
+	var dist := PackedInt32Array()
+	dist.resize(g * g)
+	dist.fill(-1)
+	var ok := func(c: Vector2i) -> bool:
+		if c.x < 0 or c.y < 0 or c.x >= g or c.y >= g or blocked[c.y * g + c.x] != 0:
+			return false
+		return r < 0 or square_free(blocked, g, c, r)
+	if not ok.call(start):
+		return dist
+	var queue := PackedInt32Array([start.y * g + start.x])
+	dist[queue[0]] = 0
+	var head := 0
+	while head < queue.size():
+		var i := queue[head]
+		head += 1
+		var c := Vector2i(i % g, i / g)
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var nb: Vector2i = c + d
+			if not ok.call(nb):
+				continue
+			var j := nb.y * g + nb.x
+			if dist[j] < 0:
+				dist[j] = dist[i] + 1
+				queue.append(j)
+	return dist
+
+
+## Is the (2r+1)^2 square of cells centred on `c` entirely in bounds and free?
+static func square_free(blocked: PackedByteArray, g: int, c: Vector2i, r: int) -> bool:
+	for dz in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			var x := c.x + dx
+			var z := c.y + dz
+			if x < 0 or z < 0 or x >= g or z >= g or blocked[z * g + x] != 0:
+				return false
+	return true
+
+
+## Proof that the free cells form ONE component: BFS from start reaches them all.
+static func free_cells_connected(blocked: PackedByteArray, g: int, start: Vector2i) -> bool:
+	var dist := cell_bfs(blocked, g, start)
+	for i in g * g:
+		if blocked[i] == 0 and dist[i] < 0:
+			return false
+	return true
+
+
+static func _count_blocked(blocked: PackedByteArray) -> int:
+	var n := 0
+	for b in blocked:
+		n += b
+	return n
+
+
+## Flatten the terrain under the gate so its zone ring sits on level ground.
+## Vertices within `radius` cells of the gate centre take the centre height;
+## the next MAP_GATE_PAD_FALLOFF cells blend back. The slope-limit pass that
+## follows keeps the result walkable.
+static func _flatten_pad(heights: PackedFloat32Array, n: int, gate: Vector2i, radius: float) -> void:
+	var centre := Vector2(gate) + Vector2(0.5, 0.5)  # in vertex units
+	var cx := clampi(gate.x, 0, n - 1)
+	var cz := clampi(gate.y, 0, n - 1)
+	var target := heights[cz * n + cx]
+	var outer := radius + Tuning.MAP_GATE_PAD_FALLOFF
+	for z in n:
+		for x in n:
+			var d := Vector2(x, z).distance_to(centre)
+			if d >= outer:
+				continue
+			var w := 1.0 - smoothstep(radius, outer, d)
+			heights[z * n + x] = lerpf(heights[z * n + x], target, w)
 
 
 # ---------------------------------------------------------------------------
@@ -244,7 +477,11 @@ static func _build_scene(index: int, data: TerrainData) -> void:
 	mi.material_override = mat
 	_add(mi, root, root)
 
-	# Scatter props on the surface (deterministic per variant).
+	_build_boulders(index, data, root)
+
+	# Scatter decorative props on FREE cells, away from the start and gate zones
+	# (deterministic per variant). Boulder-looking rocks are left out so a
+	# walk-through prop is never mistaken for an obstacle.
 	var props := Node3D.new()
 	props.name = "Props"
 	_add(props, root, root)
@@ -252,18 +489,22 @@ static func _build_scene(index: int, data: TerrainData) -> void:
 	rng.seed = 4000 + index * 131
 	var scenes := [
 		load(PROPS_DIR + "tree.tscn"),
-		load(PROPS_DIR + "rock.tscn"),
 		load(PROPS_DIR + "crystal.tscn"),
 	]
 	var lim := Tuning.ARENA_HALF_SIZE - EDGE_MARGIN * 0.5
+	var start_w := data.cell_center(data.start_cell)
+	var gate_w := data.cell_center(data.gate_cell)
+	var keep_out := Tuning.MAP_START_CLEAR * data.cell_size
 	for p in 46:
 		var scene: PackedScene = scenes[rng.randi() % scenes.size()]
 		if scene == null:
 			continue
 		var pos := Vector2.ZERO
-		while true:
+		for _try in 64:
 			pos = Vector2(rng.randf_range(-lim, lim), rng.randf_range(-lim, lim))
-			if pos.length() > 150.0:
+			if pos.distance_to(start_w) > keep_out \
+					and pos.distance_to(gate_w) > Tuning.GATE_RADIUS * 1.3 \
+					and not data.circle_blocked(pos, data.cell_size * 0.5):
 				break
 		var inst := scene.instantiate()
 		inst.position = Vector3(pos.x, data.height_at(pos.x, pos.y), pos.y)
@@ -277,6 +518,57 @@ static func _build_scene(index: int, data: TerrainData) -> void:
 	if packed.pack(root) == OK:
 		ResourceSaver.save(packed, Maps.scene_path(index))
 	root.free()
+
+
+## One boulder per blocked cell, drawn as a single MultiMesh (one draw call for
+## hundreds of rocks). The mesh comes from the generated placeholder
+## `assets/props/boulder.tscn` (its "Mesh" node), so real art can replace it at
+## that path. Each boulder sits at the LOWEST corner of its cell so it never
+## floats on a slope.
+static func _build_boulders(index: int, data: TerrainData, root: Node3D) -> void:
+	var mesh: Mesh = null
+	var scene: PackedScene = load(PROPS_DIR + "boulder.tscn")
+	if scene:
+		var inst := scene.instantiate()
+		var mi := inst.get_node_or_null("Mesh") as MeshInstance3D
+		if mi:
+			mesh = mi.mesh
+			if mi.material_override and mesh:
+				mesh = mesh.duplicate()
+				mesh.surface_set_material(0, mi.material_override)
+		inst.free()
+	if mesh == null:
+		var box := BoxMesh.new()
+		box.size = Vector3(data.cell_size, data.cell_size, data.cell_size)
+		mesh = box
+
+	var cells: Array[Vector2i] = []
+	for i in data.cell_count():
+		if data.blocked.size() > i and data.blocked[i] != 0:
+			cells.append(data.index_cell(i))
+
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = cells.size()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7000 + index * 59
+	var n := data.verts_per_side()
+	for k in cells.size():
+		var c := cells[k]
+		var low := minf(
+			minf(data.heights[c.y * n + c.x], data.heights[c.y * n + c.x + 1]),
+			minf(data.heights[(c.y + 1) * n + c.x], data.heights[(c.y + 1) * n + c.x + 1]))
+		var centre := data.cell_center(c)
+		var basis := Basis(Vector3.UP, rng.randf() * TAU)
+		var sxz := rng.randf_range(0.95, 1.2)
+		basis = basis.scaled(Vector3(sxz, rng.randf_range(0.75, 1.45), sxz))
+		mm.set_instance_transform(k, Transform3D(basis, Vector3(centre.x, low, centre.y)))
+
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = "Boulders"
+	mmi.multimesh = mm
+	_add(mmi, root, root)
 
 
 static func _add(child: Node, parent: Node, owner: Node) -> void:
