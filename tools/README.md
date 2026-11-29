@@ -44,6 +44,9 @@ just overwrites the outputs.
 | Enemy blob | `assets/enemies/blob.tscn` | Squashed ellipsoid, emissive eyes, `waddle` squash/stretch loop. |
 | XP gem | `assets/props/gem.tscn` | Faceted octahedron, emissive, `spin` + bob loop. |
 | Props | `assets/props/{tree,rock,crystal}.tscn` | Reusable low-poly scatter scenes. |
+| Boulder | `assets/props/boulder.tscn` | Faceted jittered-box rock, one `Mesh` node (material on the surface). The map generator instances its mesh once per blocked cell via a MultiMesh. |
+| Gate | `assets/props/gate.tscn` | Stone frame (`Frame`), glowing `Portal`, solid `Door`, ground `Ring` (radius `Tuning.GATE_RADIUS`). The gate entity toggles/tints these by name. |
+| Beam | `assets/props/beam.tscn` | Tall translucent emissive cylinder (`Mesh`) marking the gate; tinted per gate state. |
 | Arena | `assets/env/arena.tscn` | Ground + grid texture, boundary walls, night sky, fog, moonlight, moon, scattered props. Doubles as the menu backdrop. |
 | Ground texture | `assets/env/ground_grid.png` | Tiling grid, nearest-filtered. |
 | Logo | `assets/ui/logo.png` | Chunky pixel "DONK DONK" wordmark (yellow / orange). |
@@ -69,8 +72,12 @@ Per variant `i` (count in `src/data/maps.gd`):
 
 | Output | Path | Notes |
 | --- | --- | --- |
-| Terrain mesh | `assets/env/terrain_<i>.tscn` | Vertex-coloured low-poly surface (green valleys → pale peaks) + props scattered on it. |
-| Terrain data | `assets/env/terrain_<i>.tres` | `TerrainData` — a sampleable heightmap (`height_at()`), used at runtime so entities ride the surface. |
+| Terrain mesh | `assets/env/terrain_<i>.tscn` | Vertex-coloured low-poly surface (green valleys → pale peaks), a `Boulders` MultiMesh (one per blocked cell) + props scattered on free cells. |
+| Terrain data | `assets/env/terrain_<i>.tres` | `TerrainData` — a sampleable heightmap (`height_at()`), the per-cell boulder mask, `start_cell` and `gate_cell`, used at runtime so entities ride the surface and collide with rocks. |
+
+Run the placeholder generator **first**: the terrain scenes embed the boulder
+mesh from `assets/props/boulder.tscn`, so a changed boulder needs a map
+regeneration to show up.
 
 ### How reachability is guaranteed
 
@@ -85,6 +92,27 @@ Per variant `i` (count in `src/data/maps.gd`):
 
 Because entities snap their Y to the surface (no gravity, no falling), a
 walkable surface means every point is reachable — no traps.
+
+### Boulders, start and gate
+
+After the heights, `_scatter_obstacles` lays boulder clusters on the 64×64 cell
+grid by rule (all numbers are `MAP_*` in `src/data/tuning.gd`):
+
+1. **Start**: a random cell with room for its free disc (`MAP_START_CLEAR`).
+2. **Clusters**: ridges (wobbly walls — the chokepoints) and blobs (ragged
+   piles) until `MAP_BLOCKED_FRACTION` of cells are covered; never in the start
+   disc or the border ring.
+3. **Fill** free pockets the start can't reach, so all free cells connect.
+4. **Gate**: the free cell with the greatest BFS distance from the start whose
+   `(2·MAP_GATE_CLEAR+1)²` footprint is free.
+5. **Prove** a `MAP_MIN_PATH_WIDTH`-wide corridor: BFS through cells whose whole
+   3×3 square is free must reach the gate. Otherwise the layout is re-rolled
+   (up to `MAP_GEN_RETRIES` times).
+6. **Pad**: flatten the heights under the gate before slope-limiting.
+
+The generator prints each variant's verdict (`reachable=100% wide_path=true
+blocked=… start=… gate=… (bfs …)`); `tests/smoke_map` re-proves it all with an
+independent BFS.
 
 GPU-free like the rest of the tooling. Deterministic per seed; re-running
 overwrites.

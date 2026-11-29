@@ -50,4 +50,7 @@ render and the loop runs before committing.
 | Upgrade effects | `src/data/upgrades.gd` |
 | A screen | `src/states/<screen>.gd` |
 | Placeholder art | `tools/placeholder_gen.gd` |
+| Stages, gate, flow field | `src/systems/stage_director.gd`, `src/entities/gate.gd`, `src/systems/flow_field.gd` |
+| Spawner / difficulty pressure | `src/systems/spawner.gd` (+ curves in `src/data/tuning.gd`) |
+| Boulder layout rules | `MAP_*` in `src/data/tuning.gd`, `tools/map_gen.gd` |
 | Strings / languages | `locales/translations.csv` + `src/autoload/locale.gd` |

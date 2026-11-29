@@ -20,8 +20,26 @@ a planning aid.
 
 - [x] **Procedural terrain maps** — hills/valleys, slope-limited + BFS-verified
       reachable (see CHANGELOG). Follow-ups: biomes/palettes per map, terrain
-      hazards, height-aware enemy pathing/AI, and letting slope affect move
-      speed.
+      hazards, and letting slope affect move speed.
+- [x] **Stages + gate** — boulder maps with a verified 3-wide start→gate
+      corridor, charge-and-close gate, enemies carried through the door, run
+      clock that never resets, flow-field horde pathing with separation (see
+      CHANGELOG).
+
+### Next round (stage content — deliberately left out of the stage pass)
+
+- [ ] **Items, chests and shrines** scattered across the stage (RoR2-style
+      reasons to explore before charging the gate).
+- [ ] **Elites and bosses**: elite blobs with modifiers; a boss that spawns
+      when the gate starts charging.
+- [ ] **New enemy types** (fast / tank / ranged) — the flow field already
+      serves any walker.
+- [ ] **Gate polish**: door-close animation, collect-or-vacuum the gems left on
+      the floor, a stage-clear summary.
+- [ ] **More map variety**: more variants or runtime generation (map_gen lives
+      in `tools/`, so it would need to move into `src/`), per-stage palettes,
+      density scaling with stage number.
+- [ ] **Projectiles vs boulders**: let rocks block shots and auto-targeting.
 
 - [ ] **Persistence** (`user://` save): settings (language, retro toggle,
       fullscreen), best run stats, and character unlocks. New `SaveState`
@@ -42,8 +60,8 @@ a planning aid.
 - [ ] **Per-character starting stats & signature weapon** (data-only in
       `CharacterDef` + `Tuning`) so the roster plays differently.
 - [ ] **More upgrades & weapon evolutions**; upgrade rarity weighting.
-- [ ] **Enemy variety**: fast/tank/ranged blobs, simple elites, a timed
-      mini-boss. New generator shapes (still primitive-based).
+- [ ] **Enemy variety**: see *Next round* above (types, elites, bosses). New
+      generator shapes (still primitive-based).
 - [ ] **Pickups beyond XP**: heal orb, temporary magnet/nuke.
 - [ ] **Meta-progression**: soft-currency dropped per run, a between-run upgrade
       board.
@@ -66,7 +84,8 @@ a planning aid.
 
 - [ ] Consider generating stable sub-resource IDs so regeneration is byte-for-byte
       reproducible (currently content-identical; Godot randomizes IDs).
-- [ ] Split `play.gd` if it keeps growing (extract Spawner / RunClock nodes).
+- [x] Split `play.gd` — `Spawner` and `StageDirector` extracted; the run clock
+      lives in `RunState.run_time`.
 - [ ] Add a scene that exercises **every upgrade** applied to the player as a
       regression test.
 - [ ] Wire `gdformat --check` as a blocking CI step once the style settles.

@@ -9,6 +9,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Stages and the gate** — the single arena becomes a chain of stages
+  (Megabonk × Risk of Rain 2). Each stage is a generated map: explore it, find
+  the **gate** (marked by a light beam, and by an arrow at the screen edge when
+  it's off-screen), press **A / F** inside its ring to start charging, hold the
+  ring while the horde spawns **×2.5**, then press **A / F** again to **close
+  the door behind you**. The next stage loads on a different map with your
+  level, upgrades and HP intact — and every enemy that was inside the ring when
+  the door shut follows you through with **+50% of its remaining HP**.
+  - The difficulty clock is now the **total run time** (`RunState.run_time`): it
+    never resets between stages, so each stage starts as hard as the last ended.
+  - HUD: stage number, gate charge bar with context prompts, gate pointer,
+    "Stage N" banner and a fade between stages. Game Over shows the stage
+    reached.
+  - New `interact` input action: gamepad **A**, keyboard **F**.
+- **Boulders.** Maps now carry a per-cell obstacle mask: wobbly ridges that form
+  chokepoints and ragged blobs that break up the open ground. Nothing walks
+  through them — the player and enemies slide along the rocks. The generator
+  keeps the start and gate clear, places the gate in the free cell farthest from
+  the start, and **proves** every free cell is connected and that a path at
+  least **3 cells wide** joins start and gate (layouts that fail are re-rolled).
+  Boulders render as one MultiMesh per map from a new generated placeholder.
+- **Smarter horde.** Enemies follow a **flow field** — one BFS from the
+  player's cell, re-flooded when the player changes cell (checked every
+  0.25 s) — to walk around boulders, chase straight when close with line of
+  sight, and push apart with a cheap **separation** force instead of stacking.
+- Tests: `smoke_map` re-proves the boulder mask and the wide start→gate
+  corridor; new `smoke_flow` (the field always leads to the player; enemies path
+  around rocks) and `smoke_gate` (activate → charge → close → next stage, with
+  the right enemies carried along). Each test scene now runs under a timeout.
+
 - **Procedural terrain maps with guaranteed reachability.** A new generator
   (`tools/map_gen.gd`) builds maps with multiple hills and valleys from smooth
   radial features, flattens the border, then **slope-limits** the heightmap so
@@ -37,6 +67,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   keyboard/mouse are the secondary path.
 
 ### Changed
+
+- `play.gd` is split: `StageDirector` (terrain, flow field, gate, stage
+  transitions) and `Spawner` (difficulty ramp, gate pressure) are their own
+  nodes under `src/systems/`; the play scene remains the entity hub.
+- Decorative props are scattered only on free cells, away from the start and
+  gate; the small walk-through rock prop is no longer scattered so it can't be
+  mistaken for a boulder.
+- The pause menu and level-up overlay consume their confirm press, so the **A**
+  that closes them can't also trigger the gate.
+- The arena hint now lists the gamepad bindings first.
 
 - **Bumped the engine target to Godot 4.7** (`4.7.x`); CI now provisions
   Godot 4.7.1. No source changes were needed for the migration — the project
