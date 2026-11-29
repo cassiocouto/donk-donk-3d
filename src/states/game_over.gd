@@ -51,6 +51,7 @@ func _ready() -> void:
 	box.add_child(grid)
 
 	_add_stat_row(grid, "time", _format_time(RunState.last_time_survived), "gameover.time")
+	_add_stat_row(grid, "stage", str(RunState.last_stage), "gameover.stage")
 	_add_stat_row(grid, "level", str(RunState.last_level), "gameover.level")
 	_add_stat_row(grid, "kills", str(RunState.last_kills), "gameover.kills")
 

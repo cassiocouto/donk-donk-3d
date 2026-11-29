@@ -321,7 +321,9 @@ static func _count_blocked(blocked: PackedByteArray) -> int:
 ## Vertices within `radius` cells of the gate centre take the centre height;
 ## the next MAP_GATE_PAD_FALLOFF cells blend back. The slope-limit pass that
 ## follows keeps the result walkable.
-static func _flatten_pad(heights: PackedFloat32Array, n: int, gate: Vector2i, radius: float) -> void:
+static func _flatten_pad(
+	heights: PackedFloat32Array, n: int, gate: Vector2i, radius: float
+) -> void:
 	var centre := Vector2(gate) + Vector2(0.5, 0.5)  # in vertex units
 	var cx := clampi(gate.x, 0, n - 1)
 	var cz := clampi(gate.y, 0, n - 1)

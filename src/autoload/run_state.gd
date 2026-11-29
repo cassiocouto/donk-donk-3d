@@ -2,20 +2,36 @@ extends Node
 ## Carries state between screens (autoloaded as `RunState`).
 ##
 ## The chosen character survives Character Select -> Play -> Game Over -> Retry.
-## The last run's stats survive Play -> Game Over. Nothing here is persisted to
+## The live run's stage (and the enemies following you through a gate) live
+## here too. The last run's stats survive Play -> Game Over. Nothing here is persisted to
 ## disk; it is purely the baton passed between scenes.
 
 ## The CharacterDef the player selected. Set by Character Select, read by Play.
 var selected_character: Resource = null
+
+## The live run. Reset by `begin_run()` when Play starts; survives stage swaps.
+## Current stage number (1-based).
+var stage: int = 1
+## Enemies captured by the gate on the way out of a stage: [{hp, speed}, ...].
+## Filled when the door closes, consumed when the next stage spawns them.
+var carried_enemies: Array = []
 
 ## Stats from the most recently finished run, populated on death and read by the
 ## Game Over screen.
 var last_time_survived: float = 0.0
 var last_level: int = 1
 var last_kills: int = 0
+var last_stage: int = 1
 
 
-func record_result(time_survived: float, level: int, kills: int) -> void:
+## Fresh run: stage 1, nothing carried. Called by Play on entry.
+func begin_run() -> void:
+	stage = 1
+	carried_enemies = []
+
+
+func record_result(time_survived: float, level: int, kills: int, stage_reached: int = 1) -> void:
 	last_time_survived = time_survived
 	last_level = level
 	last_kills = kills
+	last_stage = stage_reached

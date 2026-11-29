@@ -34,6 +34,9 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause") or event.is_action_pressed("ui_confirm_key") \
 			or event.is_action_pressed("back"):
+		# Consume it, so the same press (A) can't also reach gameplay as
+		# "interact" once the game unpauses.
+		get_viewport().set_input_as_handled()
 		resumed.emit()
 		queue_free()
 	elif event.is_action_pressed("quit_to_menu"):

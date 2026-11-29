@@ -1,0 +1,155 @@
+extends Node
+## Headless test for the stage gate and the stage transition.
+##
+## Drives the real play scene: the interact action (gamepad A / F) activates
+## the gate only inside its zone, charge only advances with the player inside,
+## the spawner multiplies while charging, closing the READY gate swaps the
+## stage, and exactly the enemies inside the zone at that moment come along
+## (with bonus HP) while level, upgrades and HP are kept. Run:
+##   godot --headless res://tests/smoke_gate.tscn
+##
+## Prints "GATE PASS" / "GATE FAIL" and sets the exit code.
+
+const CARRY_HP := 40.0
+
+var _fails: Array[String] = []
+
+
+func _ready() -> void:
+	_run()
+
+
+func _check(name: String, cond: bool) -> void:
+	print(("  ok  " if cond else "  FAIL ") + name)
+	if not cond:
+		_fails.append(name)
+
+
+func _frames(n: int) -> void:
+	for _i in n:
+		await get_tree().physics_frame
+
+
+## Press + release the interact action through the real input pipeline.
+func _interact() -> void:
+	var ev := InputEventAction.new()
+	ev.action = "interact"
+	ev.pressed = true
+	Input.parse_input_event(ev)
+	await _frames(2)
+	var up := InputEventAction.new()
+	up.action = "interact"
+	up.pressed = false
+	Input.parse_input_event(up)
+	await _frames(2)
+
+
+func _place(n: Node3D, p: Vector3) -> void:
+	n.global_position = p
+
+
+func _run() -> void:
+	# Controller-first: interact must have a gamepad binding.
+	var has_pad := false
+	for e in InputMap.action_get_events("interact"):
+		if e is InputEventJoypadButton:
+			has_pad = true
+	_check("interact is bound to a gamepad button", has_pad)
+
+	RunState.selected_character = Roster.by_id("donk")
+	var play: Node = load("res://src/states/play.tscn").instantiate()
+	add_child(play)
+	await _frames(4)
+	play.spawner.enabled = false
+	play.clear_stage_entities()
+	await _frames(1)
+
+	var player: Player = play.get_player()
+	var gate: Gate = play.get_gate()
+	_check("gate built", gate != null)
+	_check("hud shows stage 1", play._hud._stage_label.text.ends_with(" 1"))
+	_check("starts idle", gate.state == Gate.State.IDLE)
+	var gp := gate.global_position
+
+	# Interact far away: nothing happens.
+	await _interact()
+	_check("interact outside the zone does nothing", gate.state == Gate.State.IDLE)
+
+	# Walk in, interact: charging, and the spawner is under pressure.
+	_place(player, gp + Vector3(20, 0, 0))
+	await _frames(2)
+	_check("prompt offers activation", play._hud.gate_prompt_text() == Locale.t("gate.activate"))
+	await _interact()
+	_check("interact inside starts charging", gate.state == Gate.State.CHARGING)
+	_check("spawn multiplied while charging",
+		is_equal_approx(play.spawner.multiplier(), Tuning.GATE_SPAWN_MULT))
+
+	# Step outside: the charge must not move.
+	_place(player, gp + Vector3(Tuning.GATE_RADIUS + 60.0, 0, 0))
+	await _frames(1)
+	var before := gate.charge
+	gate.advance(Tuning.GATE_CHARGE_TIME)
+	_check("charge holds while outside (%.2f)" % gate.charge, gate.charge == before)
+	await _frames(2)
+	_check("prompt says get back", play._hud.gate_prompt_text() == Locale.t("gate.return"))
+
+	# Back inside: charge fills to READY.
+	_place(player, gp + Vector3(10, 0, 0))
+	await _frames(1)
+	gate.advance(Tuning.GATE_CHARGE_TIME * 0.5)
+	_check("charge advances inside (%.2f)" % gate.charge, absf(gate.charge - 0.5) < 0.01)
+	gate.advance(Tuning.GATE_CHARGE_TIME * 0.6)
+	_check("gate ready", gate.state == Gate.State.READY)
+	_check("spawn back to normal when ready", is_equal_approx(play.spawner.multiplier(), 1.0))
+
+	# Stage the horde: 3 inside the zone, 2 just outside. Freeze them in place.
+	var inside: Array[Enemy] = []
+	var r := Tuning.GATE_RADIUS
+	for off in [Vector3(30, 0, 30), Vector3(-40, 0, 10), Vector3(0, 0, -50)]:
+		inside.append(play.spawner.spawn_at(gp + off, CARRY_HP, 0.0))
+	for off in [Vector3(r + 40.0, 0, 0), Vector3(0, 0, r + 50.0)]:
+		play.spawner.spawn_at(gp + off, CARRY_HP, 0.0)
+	for e in play._enemies_root.get_children():
+		(e as Enemy).set_physics_process(false)  # no drifting in/out of the ring
+
+	# Run state that must survive the swap.
+	player.level = 4
+	player.damage = 77.0
+	player.hp = 63.0
+	var old_gate := gate
+
+	await _interact()
+	await _frames(3)
+
+	_check("stage advanced to 2", RunState.stage == 2)
+	_check("hud shows stage 2", play._hud._stage_label.text.ends_with(" 2"))
+	var t: TerrainData = play.get_terrain()
+	var new_gate: Gate = play.get_gate()
+	_check("old gate gone, fresh idle gate", not is_instance_valid(old_gate)
+		and new_gate != null and new_gate.state == Gate.State.IDLE)
+	_check("player on the new start cell",
+		t.cell_at(player.global_position.x, player.global_position.z) == t.start_cell)
+	_check("level kept", player.level == 4)
+	_check("upgrades kept", is_equal_approx(player.damage, 77.0))
+	_check("hp kept", is_equal_approx(player.hp, 63.0))
+
+	var enemies: Array = play._enemies_root.get_children()
+	var all_carried := true
+	var hp_ok := true
+	var on_rock := 0
+	for e in enemies:
+		var en := e as Enemy
+		all_carried = all_carried and en.carried
+		hp_ok = hp_ok and is_equal_approx(en.hp, CARRY_HP * Tuning.GATE_CARRY_HP_MULT)
+		if t.is_blocked_at(en.global_position.x, en.global_position.z):
+			on_rock += 1
+	_check("exactly the %d enemies inside the zone came along (%d)" % [
+		inside.size(), enemies.size()], enemies.size() == inside.size() and all_carried)
+	_check("followers got bonus hp", hp_ok)
+	_check("no follower on a boulder", on_rock == 0)
+	_check("carried list consumed", RunState.carried_enemies.is_empty())
+
+	play.queue_free()
+	await _frames(2)
+	print("GATE ", "PASS" if _fails.is_empty() else "FAIL " + str(_fails))
+	get_tree().quit(0 if _fails.is_empty() else 1)

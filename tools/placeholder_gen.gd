@@ -52,6 +52,8 @@ static func generate_all() -> void:
 	_build_rock()
 	_build_crystal()
 	_build_boulder()
+	_build_gate()
+	_build_beam()
 	print("[gen] generating arena environment...")
 	_build_arena()
 	print("[gen] generating UI (logo + icon)...")
@@ -553,6 +555,99 @@ static func _add_tri_outward(
 	for v in tri:
 		st.set_color(color)
 		st.add_vertex(v)
+
+
+## Stage gate: a stone frame the player charges and then closes behind them.
+## Node names are the contract with `src/entities/gate.gd`:
+##   Frame  — pillars + lintel (always visible)
+##   Portal — glowing plane between the pillars (shown once the gate is READY)
+##   Door   — solid slab (shown when the door is closed)
+##   Ring   — ground ring marking the gate zone, radius Tuning.GATE_RADIUS
+static func _build_gate() -> void:
+	var root := Node3D.new()
+	root.name = "Gate"
+	var stone := _mat(Color("#4a4458"))
+	var rune := _mat(Color("#6ad0ff"), 1.4, Color("#6ad0ff"))
+
+	var frame := Node3D.new()
+	frame.name = "Frame"
+	_add(frame, root, root)
+	for side in [-1.0, 1.0]:
+		var pillar := _box(Vector3(10, 64, 10), stone)
+		pillar.name = "Pillar%s" % ("L" if side < 0 else "R")
+		pillar.position = Vector3(side * 26.0, 32.0, 0)
+		_add(pillar, frame, root)
+		var glyph := _box(Vector3(10.6, 6, 10.6), rune)
+		glyph.name = "Rune%s" % ("L" if side < 0 else "R")
+		glyph.position = Vector3(side * 26.0, 44.0, 0)
+		_add(glyph, frame, root)
+	var lintel := _box(Vector3(66, 10, 14), stone)
+	lintel.name = "Lintel"
+	lintel.position = Vector3(0, 68.0, 0)
+	_add(lintel, frame, root)
+
+	var portal := _box(Vector3(42, 58, 1.5), _mat(Color("#60ff90"), 2.2, Color("#60ff90")))
+	portal.name = "Portal"
+	portal.position = Vector3(0, 30.0, 0)
+	portal.visible = false
+	_add(portal, root, root)
+
+	var door := _box(Vector3(42, 60, 6), _mat(Color("#2c2638")))
+	door.name = "Door"
+	door.position = Vector3(0, 31.0, 0)
+	door.visible = false
+	_add(door, root, root)
+
+	var ring := MeshInstance3D.new()
+	ring.name = "Ring"
+	var torus := TorusMesh.new()
+	torus.outer_radius = Tuning.GATE_RADIUS
+	torus.inner_radius = Tuning.GATE_RADIUS - 4.0
+	torus.rings = 48
+	torus.ring_segments = 4
+	ring.mesh = torus
+	var ring_mat := StandardMaterial3D.new()
+	ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ring_mat.albedo_color = Color(0.42, 0.82, 1.0, 0.7)
+	ring_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ring.material_override = ring_mat
+	ring.scale = Vector3(1.0, 0.25, 1.0)
+	ring.position.y = 1.0
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_add(ring, root, root)
+
+	_save_scene(root, PROPS_DIR + "gate.tscn")
+
+
+## Light beam marking the gate from afar: a tall translucent, unshaded,
+## emissive cylinder. "Mesh" carries the material the gate tints per state.
+static func _build_beam() -> void:
+	var root := Node3D.new()
+	root.name = "Beam"
+	var mi := MeshInstance3D.new()
+	mi.name = "Mesh"
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 9.0
+	cyl.bottom_radius = 16.0
+	cyl.height = 900.0
+	cyl.cap_top = false
+	cyl.cap_bottom = false
+	cyl.radial_segments = 12
+	cyl.rings = 1
+	mi.mesh = cyl
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.albedo_color = Color(0.42, 0.82, 1.0, 0.35)
+	m.emission_enabled = true
+	m.emission = Color("#6ad0ff")
+	m.emission_energy_multiplier = 1.5
+	mi.material_override = m
+	mi.position.y = 450.0
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_add(mi, root, root)
+	_save_scene(root, PROPS_DIR + "beam.tscn")
 
 
 ## The arena is now ENVIRONMENT ONLY: sky, moonlight, moon and boundary walls.

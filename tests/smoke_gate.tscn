@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://dsmokegate0donk"]
+
+[ext_resource type="Script" path="res://tests/smoke_gate.gd" id="1_sg"]
+
+[node name="SmokeGate" type="Node"]
+script = ExtResource("1_sg")

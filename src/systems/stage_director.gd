@@ -1,0 +1,136 @@
+extends Node
+class_name StageDirector
+## Owns the current stage: its terrain (data + scene), the horde's flow field,
+## and the gate. Loads a stage, keeps the flow field pointed at the player,
+## feeds the HUD the gate's status, and runs the stage transition when the door
+## closes. The play scene stays the hub entities talk to and delegates here.
+##
+## Stage transition (door closed): bump `RunState.stage`, stash the captured
+## enemies in `RunState.carried_enemies`, clear the old stage's entities, load
+## the next map, put the player on its start cell, and re-spawn the followers
+## around them. The Player node itself is kept, so level, upgrades and HP carry
+## over untouched.
+
+signal stage_started(stage: int)
+
+var game: Node = null
+var world: Node3D
+var hud: HUD
+var spawner: Spawner
+
+var terrain: TerrainData
+var variant: int = -1
+var flow: FlowField
+var gate: Gate
+
+var _terrain_node: Node3D
+var _flow_t: float = 0.0
+var _transitioning: bool = false
+
+
+## Load map variant `idx` as the current stage (replacing any previous one).
+func load_stage(idx: int) -> void:
+	_unload()
+	variant = idx
+	terrain = load(Maps.data_path(idx))
+	var scene: PackedScene = load(Maps.scene_path(idx))
+	if scene:
+		_terrain_node = scene.instantiate()
+		world.add_child(_terrain_node)
+	flow = FlowField.new(terrain)
+
+	gate = Gate.new()
+	gate.name = "Gate"
+	gate.game = game
+	world.add_child(gate)
+	var gp := terrain.cell_center(terrain.gate_cell)
+	gate.global_position = Vector3(gp.x, terrain.height_at(gp.x, gp.y), gp.y)
+	gate.closed.connect(_on_gate_closed)
+
+	var player: Node3D = game.get_player()
+	var sp := start_position()
+	player.global_position = sp
+	refresh_flow(true)
+	if hud:
+		hud.set_stage(RunState.stage)
+	stage_started.emit(RunState.stage)
+
+
+func _unload() -> void:
+	if _terrain_node:
+		world.remove_child(_terrain_node)
+		_terrain_node.queue_free()
+		_terrain_node = null
+	if gate:
+		world.remove_child(gate)
+		gate.queue_free()
+		gate = null
+
+
+## World position of the current stage's start cell (on the surface).
+func start_position() -> Vector3:
+	var s := terrain.cell_center(terrain.start_cell)
+	return Vector3(s.x, terrain.height_at(s.x, s.y), s.y)
+
+
+func _process(delta: float) -> void:
+	_flow_t -= delta
+	if _flow_t <= 0.0:
+		refresh_flow(false)
+	_update_hud()
+
+
+## Re-flood the flow field if the player moved to another cell (or `force`).
+## Polled every Tuning.FLOW_REFRESH seconds, so it rebuilds at most 4x/sec.
+func refresh_flow(force: bool) -> void:
+	_flow_t = Tuning.FLOW_REFRESH
+	var player: Node3D = game.get_player() if game else null
+	if flow == null or player == null:
+		return
+	var c := terrain.cell_at(player.global_position.x, player.global_position.z)
+	if force or c != flow.target:
+		flow.rebuild(c)
+
+
+## The interact button (gamepad A / F): forwarded to the gate.
+func interact() -> bool:
+	return gate != null and not _transitioning and gate.interact()
+
+
+func _on_gate_closed(carried: Array) -> void:
+	_transitioning = true
+	# Defer: we're inside an input callback, and the swap frees nodes.
+	call_deferred("_advance_stage", carried)
+
+
+func _advance_stage(carried: Array) -> void:
+	RunState.stage += 1
+	RunState.carried_enemies = carried
+	game.clear_stage_entities()
+	load_stage(variant)
+	var followers := spawner.spawn_carried(RunState.carried_enemies, start_position())
+	RunState.carried_enemies = []
+	game.snap_camera()
+	if hud:
+		hud.fade_in()
+		hud.show_banner(Locale.t("stage.banner", {"n": RunState.stage}),
+			Locale.t("stage.carried", {"n": followers.size()}) if followers.size() > 0 else "")
+	_transitioning = false
+
+
+func _update_hud() -> void:
+	if hud == null or gate == null:
+		return
+	var player: Node3D = game.get_player()
+	hud.set_gate_status(gate.state, gate.charge, gate.player_inside())
+	# Off-screen pointer toward the gate, in screen space (the camera orbits by
+	# yaw, so rotate the world offset into camera right/forward).
+	var d := Vector2(gate.global_position.x - player.global_position.x,
+		gate.global_position.z - player.global_position.z)
+	if d.length() < Tuning.GATE_POINTER_HIDE_DIST:
+		hud.set_gate_pointer(false, 0.0)
+		return
+	var yaw: float = game.get_camera_yaw()
+	var right := Vector2(cos(yaw), -sin(yaw))
+	var fwd := Vector2(-sin(yaw), -cos(yaw))
+	hud.set_gate_pointer(true, atan2(-d.dot(fwd), d.dot(right)))

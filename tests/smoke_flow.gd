@@ -86,7 +86,8 @@ func _legal_step(t: TerrainData, a: Vector2i, b: Vector2i) -> bool:
 	if a == b or absi(d.x) > 1 or absi(d.y) > 1 or t.is_blocked_cell(b):
 		return false
 	if d.x != 0 and d.y != 0:
-		return not t.is_blocked_cell(Vector2i(b.x, a.y)) and not t.is_blocked_cell(Vector2i(a.x, b.y))
+		return not t.is_blocked_cell(Vector2i(b.x, a.y)) \
+			and not t.is_blocked_cell(Vector2i(a.x, b.y))
 	return true
 
 
@@ -99,24 +100,24 @@ func _verify_in_play() -> void:
 	var play: Node = load("res://src/states/play.tscn").instantiate()
 	add_child(play)
 	await _frames(4)
-	var t: TerrainData = play._terrain
+	var t: TerrainData = play.get_terrain()
 	var player: Player = play.get_player()
-	play._spawn_t = 1.0e9  # keep the spawner out of the way
+	play.spawner.enabled = false  # keep the spawner out of the way
 	for e in play._enemies_root.get_children():
 		e.free()
 
 	# The field targets the player's cell, and follows it when they move.
 	var pc := t.cell_at(player.global_position.x, player.global_position.z)
-	_check("field targets player cell", play._flow.target == pc)
+	_check("field targets player cell", play.director.flow.target == pc)
 	var moved := _free_neighbour(t, pc)
 	var mc := t.cell_center(moved)
 	player.global_position = Vector3(mc.x, player.global_position.y, mc.y)
 	await get_tree().create_timer(Tuning.FLOW_REFRESH * 2.0).timeout
-	_check("field follows player to %s" % moved, play._flow.target == moved)
+	_check("field follows player to %s" % moved, play.director.flow.target == moved)
 	pc = moved
 
 	# An enemy behind a boulder (no line of sight) must path around it.
-	var from := _hidden_cell(t, play._flow, pc)
+	var from := _hidden_cell(t, play.director.flow, pc)
 	_check("found a cell with no line of sight (%s)" % from, from.x >= 0)
 	if from.x >= 0:
 		var e := _spawn(play, t.cell_center(from), 260.0)

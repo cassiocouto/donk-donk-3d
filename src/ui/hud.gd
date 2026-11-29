@@ -1,8 +1,10 @@
 extends CanvasLayer
 class_name HUD
-## In-game HUD: a top XP bar, an HP bar, level, run timer and kill count, plus a
-## red hurt vignette flashed when the player is struck. Pure display — the play
-## scene pushes values in.
+## In-game HUD: a top XP bar, an HP bar, level, stage, run timer and kill
+## count, a red hurt vignette flashed when the player is struck, and the stage
+## gate's widgets: charge bar + context prompt, an edge pointer toward the gate,
+## the "Stage N" banner and a fade-from-black after a stage swap. Pure display —
+## the play scene / stage director push values in.
 
 var _xp_fill: ColorRect
 var _hp_fill: ColorRect
@@ -13,6 +15,19 @@ var _time_label: Label
 var _hint_label: Label
 var _vignette: ColorRect
 var _hurt_t: float = 0.0
+
+var _root: Control
+var _stage_label: Label
+var _gate_box: VBoxContainer
+var _gate_prompt: Label
+var _gate_bar_bg: ColorRect
+var _gate_fill: ColorRect
+var _gate_bar_w: float = 360.0
+var _pointer: Polygon2D
+var _banner: Label
+var _banner_sub: Label
+var _banner_t: float = 0.0
+var _fade: ColorRect
 
 
 func _ready() -> void:
@@ -25,6 +40,7 @@ func _build() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
+	_root = root
 
 	# --- XP bar (full width, top) ---
 	var xp_bg := ColorRect.new()
@@ -58,6 +74,11 @@ func _build() -> void:
 	_level_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	root.add_child(_level_label)
 
+	_stage_label = UI.label("", 20, UI.TEXT)
+	_stage_label.position = Vector2(20, 80)
+	_stage_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	root.add_child(_stage_label)
+
 	# --- Timer (top-center) ---
 	_time_label = UI.label("", 30, UI.TEXT)
 	_time_label.set_anchors_preset(Control.PRESET_TOP_WIDE)
@@ -85,6 +106,57 @@ func _build() -> void:
 	_hint_label.offset_bottom = -14
 	root.add_child(_hint_label)
 
+	# --- Gate: prompt + charge bar (bottom-center, above the hint) ---
+	_gate_box = VBoxContainer.new()
+	_gate_box.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_gate_box.anchor_left = 0.5
+	_gate_box.anchor_right = 0.5
+	_gate_box.anchor_top = 1.0
+	_gate_box.anchor_bottom = 1.0
+	_gate_box.offset_left = -_gate_bar_w * 0.5
+	_gate_box.offset_right = _gate_bar_w * 0.5
+	_gate_box.offset_top = -110
+	_gate_box.offset_bottom = -44
+	_gate_box.alignment = BoxContainer.ALIGNMENT_END
+	_gate_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_gate_box)
+	_gate_prompt = UI.label("", 22, UI.ACCENT)
+	_gate_box.add_child(_gate_prompt)
+	_gate_bar_bg = ColorRect.new()
+	_gate_bar_bg.color = Color(0.1, 0.09, 0.13, 0.9)
+	_gate_bar_bg.custom_minimum_size = Vector2(_gate_bar_w, 14)
+	_gate_box.add_child(_gate_bar_bg)
+	_gate_fill = ColorRect.new()
+	_gate_fill.color = Color("#ffb040")
+	_gate_fill.size = Vector2(0, 14)
+	_gate_bar_bg.add_child(_gate_fill)
+	_gate_box.visible = false
+
+	# --- Gate pointer (screen edge, toward an off-screen gate) ---
+	_pointer = Polygon2D.new()
+	_pointer.polygon = PackedVector2Array([Vector2(16, 0), Vector2(-9, -11), Vector2(-9, 11)])
+	_pointer.color = Color("#6ad0ff")
+	_pointer.visible = false
+	root.add_child(_pointer)
+
+	# --- Stage banner (centre) ---
+	_banner = UI.label("", 56, UI.ACCENT)
+	_banner.set_anchors_preset(Control.PRESET_CENTER)
+	_banner.anchor_left = 0.0
+	_banner.anchor_right = 1.0
+	_banner.anchor_top = 0.32
+	_banner.anchor_bottom = 0.32
+	_banner.visible = false
+	root.add_child(_banner)
+	_banner_sub = UI.label("", 24, UI.TEXT)
+	_banner_sub.anchor_left = 0.0
+	_banner_sub.anchor_right = 1.0
+	_banner_sub.anchor_top = 0.32
+	_banner_sub.anchor_bottom = 0.32
+	_banner_sub.offset_top = 70
+	_banner_sub.visible = false
+	root.add_child(_banner_sub)
+
 	# --- Hurt vignette ---
 	_vignette = ColorRect.new()
 	_vignette.color = Color(0.8, 0.1, 0.1, 0.0)
@@ -92,11 +164,85 @@ func _build() -> void:
 	_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_vignette)
 
+	# --- Stage-swap fade (on top of everything) ---
+	_fade = ColorRect.new()
+	_fade.color = Color(0.058824, 0.05098, 0.078431, 0.0)
+	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_fade)
+
 
 func _process(delta: float) -> void:
 	if _hurt_t > 0.0:
 		_hurt_t = maxf(0.0, _hurt_t - delta)
 		_vignette.color.a = 0.45 * (_hurt_t / 0.4)
+	if _banner_t > 0.0:
+		_banner_t = maxf(0.0, _banner_t - delta)
+		var a := clampf(_banner_t / 0.5, 0.0, 1.0)  # fade out over the last 0.5 s
+		_banner.modulate.a = a
+		_banner_sub.modulate.a = a
+		if _banner_t <= 0.0:
+			_banner.visible = false
+			_banner_sub.visible = false
+
+
+func set_stage(stage: int) -> void:
+	_stage_label.text = "%s %d" % [Locale.t("hud.stage"), stage]
+
+
+## Gate widgets for the gate's `state` (Gate.State), `charge` 0..1, and whether
+## the player stands in its zone.
+func set_gate_status(state: int, charge: float, inside: bool) -> void:
+	var prompt := ""
+	var show_bar := false
+	match state:
+		Gate.State.IDLE:
+			prompt = Locale.t("gate.activate") if inside else ""
+		Gate.State.CHARGING:
+			prompt = Locale.t("gate.charging") if inside else Locale.t("gate.return")
+			show_bar = true
+		Gate.State.READY:
+			prompt = Locale.t("gate.close") if inside else Locale.t("gate.ready")
+			show_bar = true
+	_gate_prompt.text = prompt
+	_gate_box.visible = prompt != "" or show_bar
+	_gate_bar_bg.visible = show_bar
+	_gate_fill.size.x = _gate_bar_w * clampf(charge, 0.0, 1.0)
+	_gate_fill.color = Color("#60ff90") if state == Gate.State.READY else Color("#ffb040")
+
+
+## Show/hide the edge pointer; `angle` is screen-space radians (0 = right,
+## +PI/2 = down).
+func set_gate_pointer(show: bool, angle: float) -> void:
+	_pointer.visible = show
+	if not show:
+		return
+	var size := _root.size
+	var dir := Vector2(cos(angle), sin(angle))
+	_pointer.position = size * 0.5 + Vector2(dir.x * size.x * 0.44, dir.y * size.y * 0.40)
+	_pointer.rotation = angle
+
+
+func show_banner(title: String, subtitle: String = "") -> void:
+	_banner.text = title
+	_banner_sub.text = subtitle
+	_banner.visible = true
+	_banner_sub.visible = subtitle != ""
+	_banner.modulate.a = 1.0
+	_banner_sub.modulate.a = 1.0
+	_banner_t = Tuning.STAGE_BANNER_TIME
+
+
+## Cut to black and fade back in (masks the stage swap).
+func fade_in() -> void:
+	_fade.color.a = 1.0
+	var tw := create_tween()
+	tw.tween_property(_fade, "color:a", 0.0, Tuning.STAGE_FADE_TIME)
+
+
+## Read-only state for tests.
+func gate_prompt_text() -> String:
+	return _gate_prompt.text if _gate_box.visible else ""
 
 
 func set_hp(hp: float, max_hp: float) -> void:

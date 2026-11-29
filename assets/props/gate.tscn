@@ -1,0 +1,106 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_13u2t"]
+albedo_color = Color(0.2901961, 0.26666668, 0.34509805, 1)
+metallic_specular = 0.15
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_sv7v3"]
+size = Vector3(10, 64, 10)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gxvw4"]
+albedo_color = Color(0.41568628, 0.8156863, 1, 1)
+metallic_specular = 0.15
+roughness = 0.9
+emission_enabled = true
+emission = Color(0.41568628, 0.8156863, 1, 1)
+emission_energy_multiplier = 1.4
+
+[sub_resource type="BoxMesh" id="BoxMesh_tsnui"]
+size = Vector3(10.6, 6, 10.6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_vt8ke"]
+size = Vector3(10, 64, 10)
+
+[sub_resource type="BoxMesh" id="BoxMesh_cxtdq"]
+size = Vector3(10.6, 6, 10.6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_jlcnr"]
+size = Vector3(66, 10, 14)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7xhs4"]
+albedo_color = Color(0.3764706, 1, 0.5647059, 1)
+metallic_specular = 0.15
+roughness = 0.9
+emission_enabled = true
+emission = Color(0.3764706, 1, 0.5647059, 1)
+emission_energy_multiplier = 2.2
+
+[sub_resource type="BoxMesh" id="BoxMesh_rfqqn"]
+size = Vector3(42, 58, 1.5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hn6ti"]
+albedo_color = Color(0.17254902, 0.14901961, 0.21960784, 1)
+metallic_specular = 0.15
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_ctna6"]
+size = Vector3(42, 60, 6)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lkn2x"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.42, 0.82, 1, 0.7)
+
+[sub_resource type="TorusMesh" id="TorusMesh_ie0er"]
+inner_radius = 96.0
+outer_radius = 100.0
+rings = 48
+ring_segments = 4
+
+[node name="Gate" type="Node3D" unique_id=1543630708]
+
+[node name="Frame" type="Node3D" parent="." unique_id=773363638]
+
+[node name="PillarL" type="MeshInstance3D" parent="Frame" unique_id=1985853091]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 32, 0)
+material_override = SubResource("StandardMaterial3D_13u2t")
+mesh = SubResource("BoxMesh_sv7v3")
+
+[node name="RuneL" type="MeshInstance3D" parent="Frame" unique_id=1279803494]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 44, 0)
+material_override = SubResource("StandardMaterial3D_gxvw4")
+mesh = SubResource("BoxMesh_tsnui")
+
+[node name="PillarR" type="MeshInstance3D" parent="Frame" unique_id=1991809441]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 32, 0)
+material_override = SubResource("StandardMaterial3D_13u2t")
+mesh = SubResource("BoxMesh_vt8ke")
+
+[node name="RuneR" type="MeshInstance3D" parent="Frame" unique_id=456004696]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 44, 0)
+material_override = SubResource("StandardMaterial3D_gxvw4")
+mesh = SubResource("BoxMesh_cxtdq")
+
+[node name="Lintel" type="MeshInstance3D" parent="Frame" unique_id=67178825]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 68, 0)
+material_override = SubResource("StandardMaterial3D_13u2t")
+mesh = SubResource("BoxMesh_jlcnr")
+
+[node name="Portal" type="MeshInstance3D" parent="." unique_id=1467379694]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 30, 0)
+visible = false
+material_override = SubResource("StandardMaterial3D_7xhs4")
+mesh = SubResource("BoxMesh_rfqqn")
+
+[node name="Door" type="MeshInstance3D" parent="." unique_id=898660641]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 31, 0)
+visible = false
+material_override = SubResource("StandardMaterial3D_hn6ti")
+mesh = SubResource("BoxMesh_ctna6")
+
+[node name="Ring" type="MeshInstance3D" parent="." unique_id=539365256]
+transform = Transform3D(1, 0, 0, 0, 0.25, 0, 0, 0, 1, 0, 1, 0)
+material_override = SubResource("StandardMaterial3D_lkn2x")
+cast_shadow = 0
+mesh = SubResource("TorusMesh_ie0er")

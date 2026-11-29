@@ -38,9 +38,9 @@ func _run() -> void:
 
 	# --- Spawner: force game time forward and spawn a batch ---
 	play._time = 30.0
-	play._update_spawner(999.0)  # force an immediate batch
+	play.spawner.spawn_batch()  # force an immediate batch
 	for _i in 6:
-		play._spawn_enemy()
+		play.spawner.spawn_enemy()
 	await _frames(2)
 	_check("enemies spawned", play._enemies_root.get_child_count() >= 5)
 
@@ -95,7 +95,7 @@ func _run() -> void:
 		_check("sim resumed (not paused)", not get_tree().paused)
 
 	# --- Boulders block the player: walk into one and stay out of it ---
-	var terrain: TerrainData = play._terrain
+	var terrain: TerrainData = play.get_terrain()
 	var wall := _free_cell_left_of_boulder(terrain)
 	_check("found a boulder to walk into", wall.x >= 0)
 	if wall.x >= 0:

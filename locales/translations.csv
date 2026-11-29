@@ -11,7 +11,7 @@ charselect.confirm,Confirm,Confirmar
 charselect.back,Back,Voltar
 charselect.locked,LOCKED,BLOQUEADO
 charselect.hint,Arrows / WASD to move    Enter to confirm    Esc to go back,Setas / WASD para mover    Enter para confirmar    Esc para voltar
-play.hint,WASD / Arrows to move    you auto-attack    Esc to pause,WASD / Setas para mover    ataque automatico    Esc para pausar
+play.hint,Stick / WASD to move    you auto-attack    A / F use the gate    Start / Esc to pause,Analógico / WASD para mover    ataque automático    A / F usa o portão    Start / Esc para pausar
 hud.level,LV,NV
 hud.kills,Kills,Abates
 levelup.title,LEVEL UP!,SUBIU DE NIVEL!
@@ -59,3 +59,12 @@ char.fern.blurb,"Grows the battlefield in her favour, one vine at a time.","Faz 
 char.frost.name,Frost,Frost
 char.frost.role,Frozen Warden,Sentinela Congelada
 char.frost.blurb,Sealed in ice for now - shatters loose in a future update.,Selada no gelo por enquanto - se libertará em uma atualização futura.
+hud.stage,STAGE,FASE
+gate.activate,Activate the gate    [A / F],Ativar o portão    [A / F]
+gate.charging,Charging... stay inside the ring!,Carregando... fique dentro do anel!
+gate.return,Get back to the gate!,Volte para o portão!
+gate.ready,Gate ready - get back to close the door,Portão pronto - volte para fechar a porta
+gate.close,Close the door behind you    [A / F],Feche a porta atrás de você    [A / F]
+stage.banner,Stage {n},Fase {n}
+stage.carried,Followed you through the gate: {n},Seguiram você pelo portão: {n}
+gameover.stage,Stage reached,Fase alcançada

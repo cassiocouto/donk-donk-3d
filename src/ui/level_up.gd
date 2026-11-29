@@ -121,6 +121,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("move_right"):
 		_set_index((_index + 1) % _cards.size())
 	elif event.is_action_pressed("ui_confirm_key") or event.is_action_pressed("ui_accept"):
+		# Consume the confirm (A) so it can't also reach gameplay as "interact".
+		get_viewport().set_input_as_handled()
 		_pick()
 	elif event.is_action_pressed("select_1"):
 		_set_index(0)

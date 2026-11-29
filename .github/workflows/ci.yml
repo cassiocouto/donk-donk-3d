@@ -39,6 +39,9 @@ jobs:
       - name: Flow field test
         run: godot --headless res://tests/smoke_flow.tscn
 
+      - name: Gate + stage transition test
+        run: godot --headless res://tests/smoke_gate.tscn
+
       # Optional lint (non-blocking): install gdtoolkit and check formatting.
       - name: gdlint (optional)
         continue-on-error: true

@@ -145,7 +145,8 @@ func circle_blocked(p: Vector2, r: float) -> bool:
 				continue
 			# Closest point of the cell's square to the circle centre.
 			var lo := origin + Vector2(c) * cell_size
-			var q := Vector2(clampf(p.x, lo.x, lo.x + cell_size), clampf(p.y, lo.y, lo.y + cell_size))
+			var q := Vector2(
+				clampf(p.x, lo.x, lo.x + cell_size), clampf(p.y, lo.y, lo.y + cell_size))
 			if p.distance_squared_to(q) < r * r:
 				return true
 	return false

@@ -75,6 +75,22 @@ const MAP_GATE_PAD_FALLOFF := 3.0    # cells of blend around the flattened gate 
 # --- Stage gate ------------------------------------------------------------
 ## World radius of the gate zone (charging + closing only count inside it).
 const GATE_RADIUS := 100.0
+## Seconds of standing in the zone to fully charge the gate.
+const GATE_CHARGE_TIME := 30.0
+## Spawn batch multiplier while the gate is charging.
+const GATE_SPAWN_MULT := 2.5
+## Enemies inside the zone when the door closes follow you to the next stage
+## with their remaining HP multiplied by this.
+const GATE_CARRY_HP_MULT := 1.5
+## Ring (around the next stage's start) where those followers reappear.
+const GATE_CARRY_RING_MIN := 160.0
+const GATE_CARRY_RING_MAX := 240.0
+## The HUD's gate pointer hides once the player is this close to the gate.
+const GATE_POINTER_HIDE_DIST := 280.0
+
+# --- Stages ----------------------------------------------------------------
+const STAGE_BANNER_TIME := 2.5  # seconds the "Stage N" banner stays up
+const STAGE_FADE_TIME := 0.6    # fade-in from black after the door closes
 
 
 ## Seconds between spawn batches at survival time `t`.

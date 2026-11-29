@@ -2,10 +2,14 @@ extends Node
 ## Arena gameplay — the core loop and the hub every entity talks to.
 ##
 ## Owns the 3D world (arena + player + enemies + projectiles + gems + fx), a
-## 3/4 top-down follow camera, the HUD, the enemy spawner with its difficulty
-## ramp, and the level-up / pause / death flow. Entities call back into this
-## node (`spawn_projectile`, `spawn_gem`, `register_kill`, ...) rather than
-## reaching across the scene.
+## 3/4 top-down follow camera, the HUD, and the level-up / pause / death flow.
+## Two child systems do the heavy lifting:
+##   StageDirector — the current stage's terrain, flow field and gate, and the
+##                   transition to the next stage when the door closes.
+##   Spawner       — the enemy spawner and its difficulty ramp.
+## Entities call back into this node (`spawn_projectile`, `spawn_gem`,
+## `register_kill`, `steer_direction`, ...) rather than reaching across the
+## scene; this node forwards to the systems.
 
 const CAMERA_OFFSET := Vector3(0, 220, 155)  # ~54.8° pitch, behind the player
 const CAMERA_ROT_SPEED := 2.2  # radians/sec when rotating the camera (Q/E, right stick)
@@ -14,10 +18,10 @@ const CAMERA_ROT_SPEED := 2.2  # radians/sec when rotating the camera (Q/E, righ
 ## this, so pushing "up" always heads away from the camera.
 var _camera_yaw: float = 0.0
 
+var director: StageDirector
+var spawner: Spawner
+
 var _world: Node3D
-var _terrain: TerrainData
-var _flow: FlowField
-var _flow_t: float = 0.0
 var _crowd: Crowd = Crowd.new()
 var _camera: Camera3D
 var _player: Player
@@ -35,13 +39,14 @@ var _texrect: TextureRect
 # Run state
 var _time: float = 0.0
 var _kills: int = 0
-var _spawn_t: float = 0.0
 var _pending_levelups: int = 0
 var _overlay_open: bool = false
 var _dead: bool = false
 
 
 func _ready() -> void:
+	RunState.begin_run()
+
 	# HUD first, so the player's initial hp/xp signals have a live target.
 	_hud = HUD.new()
 	add_child(_hud)
@@ -51,18 +56,16 @@ func _ready() -> void:
 	_build_world()
 	_apply_render_mode()
 
-	# Spawn the player in the map's start cell (always free).
-	var start := _terrain.cell_center(_terrain.start_cell) if _terrain else Vector2.ZERO
-	_player.global_position = Vector3(start.x, terrain_height(start.x, start.y), start.y)
-
-	_flow = FlowField.new(_terrain) if _terrain else null
-	_refresh_flow(true)
-
-	# Now that the world is in the tree, seat the camera on the player.
-	_camera.global_position = _player.global_position + _camera_offset()
-	_camera.look_at(_player.global_position, Vector3.UP)
-
-	_spawn_t = Tuning.spawn_interval(0.0)
+	# The world is in the tree now: load the first stage (puts the player on
+	# its start cell), then start spawning and seat the camera.
+	director.load_stage(Maps.random_index())
+	spawner = Spawner.new()
+	spawner.name = "Spawner"
+	spawner.game = self
+	spawner.enemies_root = _enemies_root
+	add_child(spawner)
+	director.spawner = spawner
+	snap_camera()
 
 
 func _build_world() -> void:
@@ -72,13 +75,6 @@ func _build_world() -> void:
 	var arena_scene: PackedScene = load("res://assets/env/arena.tscn")
 	if arena_scene:
 		_world.add_child(arena_scene.instantiate())
-
-	# Pick a terrain variant for this run and lay it under the environment.
-	var idx := Maps.random_index()
-	_terrain = load(Maps.data_path(idx))
-	var terrain_scene: PackedScene = load(Maps.scene_path(idx))
-	if terrain_scene:
-		_world.add_child(terrain_scene.instantiate())
 
 	_enemies_root = Node3D.new()
 	_enemies_root.name = "Enemies"
@@ -106,7 +102,22 @@ func _build_world() -> void:
 	_camera = Camera3D.new()
 	_camera.fov = 50.0
 	_world.add_child(_camera)
-	# Camera placement/look_at happens in _ready once _world is in the tree.
+	# Camera placement/look_at happens once _world is in the tree.
+
+	# The stage director lays the terrain + gate into the world per stage.
+	director = StageDirector.new()
+	director.name = "StageDirector"
+	director.game = self
+	director.world = _world
+	director.hud = _hud
+	add_child(director)
+
+
+## Put the camera straight on the player (no lerp) — at start and after a
+## stage swap teleports them.
+func snap_camera() -> void:
+	_camera.global_position = _player.global_position + _camera_offset()
+	_camera.look_at(_player.global_position, Vector3.UP)
 
 
 # ---------------------------------------------------------------------------
@@ -178,21 +189,6 @@ func _process(delta: float) -> void:
 	_hud.set_time(_time)
 	_update_camera_rotation(delta)
 	_follow_camera(delta)
-	_update_spawner(delta)
-	_flow_t -= delta
-	if _flow_t <= 0.0:
-		_refresh_flow(false)
-
-
-## Re-flood the flow field if the player moved to another cell (or `force`).
-## Polled every Tuning.FLOW_REFRESH seconds, so it rebuilds at most 4x/sec.
-func _refresh_flow(force: bool) -> void:
-	_flow_t = Tuning.FLOW_REFRESH
-	if _flow == null or _player == null:
-		return
-	var c := _terrain.cell_at(_player.global_position.x, _player.global_position.z)
-	if force or c != _flow.target:
-		_flow.rebuild(c)
 
 
 ## The camera offset for the current yaw (orbits the player horizontally).
@@ -221,44 +217,6 @@ func _follow_camera(delta: float) -> void:
 	_camera.look_at(_player.global_position, Vector3.UP)
 
 
-func _update_spawner(delta: float) -> void:
-	_spawn_t -= delta
-	if _spawn_t > 0.0:
-		return
-	_spawn_t = Tuning.spawn_interval(_time)
-	var count := Tuning.batch_size(_time)
-	for i in count:
-		if _enemies_root.get_child_count() >= Tuning.MAX_ENEMIES:
-			break
-		_spawn_enemy()
-
-
-func _spawn_enemy() -> void:
-	# Random point on the spawn ring, re-rolled if it lands on a boulder.
-	var pos := Vector3.ZERO
-	var placed := false
-	var lim := Tuning.ARENA_HALF_SIZE - 20.0
-	for _try in Tuning.SPAWN_PLACEMENT_TRIES:
-		var angle := randf() * TAU
-		var dist := randf_range(Tuning.SPAWN_RING_MIN, Tuning.SPAWN_RING_MAX)
-		pos = _player.global_position + Vector3(cos(angle) * dist, 0, sin(angle) * dist)
-		pos.x = clampf(pos.x, -lim, lim)
-		pos.z = clampf(pos.z, -lim, lim)
-		if _terrain == null or not _terrain.circle_blocked(Vector2(pos.x, pos.z), Tuning.ENEMY_RADIUS):
-			placed = true
-			break
-	if not placed:
-		return
-
-	var enemy := Enemy.new()
-	enemy.game = self
-	enemy.hp = Tuning.enemy_hp(_time)
-	enemy.speed = Tuning.enemy_speed(_time)
-	_enemies_root.add_child(enemy)
-	pos.y = terrain_height(pos.x, pos.z)
-	enemy.global_position = pos
-
-
 # ---------------------------------------------------------------------------
 # Entity callbacks (the "game" API entities use)
 # ---------------------------------------------------------------------------
@@ -267,10 +225,24 @@ func get_player() -> Player:
 	return _player
 
 
+func get_terrain() -> TerrainData:
+	return director.terrain if director else null
+
+
+func get_gate() -> Gate:
+	return director.gate if director else null
+
+
+## Seconds into the run; the clock every Tuning difficulty curve reads.
+func get_run_time() -> float:
+	return _time
+
+
 ## Surface height at world (x, z) for the active terrain. Entities snap their Y
 ## to this so they ride the hills and valleys. Returns 0 if there's no terrain.
 func terrain_height(x: float, z: float) -> float:
-	return _terrain.height_at(x, z) if _terrain else 0.0
+	var t := get_terrain()
+	return t.height_at(x, z) if t else 0.0
 
 
 ## Which way an enemy at `from` should walk to reach the player at `to`
@@ -279,12 +251,13 @@ func terrain_height(x: float, z: float) -> float:
 func steer_direction(from: Vector3, to: Vector3, dist: float) -> Vector3:
 	var straight := Vector3(to.x - from.x, 0.0, to.z - from.z)
 	straight = straight / dist if dist > 0.001 else Vector3.ZERO
-	if _flow == null:
+	var flow := director.flow if director else null
+	if flow == null:
 		return straight
 	var a := Vector2(from.x, from.z)
-	if dist < Tuning.FLOW_DIRECT_RANGE and _terrain.segment_clear(a, Vector2(to.x, to.z)):
+	if dist < Tuning.FLOW_DIRECT_RANGE and flow.terrain.segment_clear(a, Vector2(to.x, to.z)):
 		return straight
-	var f := _flow.direction_at(a)
+	var f := flow.direction_at(a)
 	return straight if f == Vector2.ZERO else Vector3(f.x, 0.0, f.y)
 
 
@@ -297,10 +270,20 @@ func separation(enemy: Node3D) -> Vector3:
 ## Slide a circle of radius `r` from `from` toward `to` without entering a
 ## boulder cell (Y is carried through; callers re-snap it to the terrain).
 func resolve_move(from: Vector3, to: Vector3, r: float) -> Vector3:
-	if _terrain == null:
+	var t := get_terrain()
+	if t == null:
 		return to
-	var p := _terrain.resolve_move(Vector2(from.x, from.z), Vector2(to.x, to.z), r)
+	var p := t.resolve_move(Vector2(from.x, from.z), Vector2(to.x, to.z), r)
 	return Vector3(p.x, to.y, p.y)
+
+
+## Drop everything that belongs to the stage being left: enemies (followers
+## are re-spawned by the director), gems, projectiles, fx.
+func clear_stage_entities() -> void:
+	for root in [_enemies_root, _gems_root, _projectiles_root, _fx_root]:
+		for c in root.get_children():
+			root.remove_child(c)
+			c.queue_free()
 
 
 func spawn_projectile(from: Vector3, dir: Vector3, stats: Dictionary) -> void:
@@ -383,6 +366,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("pause"):
 		_open_pause()
+	elif event.is_action_pressed("interact"):
+		if director.interact():
+			get_viewport().set_input_as_handled()
 
 
 func _open_pause() -> void:
@@ -399,7 +385,7 @@ func _on_player_died() -> void:
 	if _dead:
 		return
 	_dead = true
-	RunState.record_result(_time, _player.level, _kills)
+	RunState.record_result(_time, _player.level, _kills, RunState.stage)
 	# Brief beat before the game-over screen.
 	await get_tree().create_timer(0.8).timeout
 	SceneManager.change_to(SceneManager.GAME_OVER)

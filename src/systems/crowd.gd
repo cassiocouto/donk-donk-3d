@@ -55,7 +55,8 @@ func push(who: Node3D) -> Vector3:
 				if d < 0.001:
 					# Exactly stacked: split along a stable per-pair direction
 					# (the sign flips with order, so the two separate).
-					var a := float(absi(who.get_instance_id() - other.get_instance_id()) % 628) * 0.01
+					var pair := absi(who.get_instance_id() - other.get_instance_id())
+					var a := float(pair % 628) * 0.01
 					dir = Vector3(cos(a), 0.0, sin(a))
 					if who.get_instance_id() < other.get_instance_id():
 						dir = -dir

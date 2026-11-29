@@ -12,6 +12,8 @@ const BLOB := "res://assets/enemies/blob.tscn"
 var hp: float = 18.0
 var speed: float = 42.0
 var game: Node = null
+## True for an enemy that followed the player through the gate.
+var carried: bool = false
 
 var _knockback: Vector3 = Vector3.ZERO
 var _contact_cd: float = 0.0

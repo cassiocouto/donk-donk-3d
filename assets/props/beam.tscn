@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8gaxw"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0.42, 0.82, 1, 0.35)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_r4enp"]
+top_radius = 9.0
+bottom_radius = 16.0
+height = 900.0
+radial_segments = 12
+rings = 1
+cap_top = false
+cap_bottom = false
+
+[node name="Beam" type="Node3D" unique_id=2132232022]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=10787650]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 450, 0)
+material_override = SubResource("StandardMaterial3D_8gaxw")
+cast_shadow = 0
+mesh = SubResource("CylinderMesh_r4enp")
