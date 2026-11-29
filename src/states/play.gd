@@ -16,6 +16,9 @@ var _camera_yaw: float = 0.0
 
 var _world: Node3D
 var _terrain: TerrainData
+var _flow: FlowField
+var _flow_t: float = 0.0
+var _crowd: Crowd = Crowd.new()
 var _camera: Camera3D
 var _player: Player
 var _enemies_root: Node3D
@@ -51,6 +54,9 @@ func _ready() -> void:
 	# Spawn the player in the map's start cell (always free).
 	var start := _terrain.cell_center(_terrain.start_cell) if _terrain else Vector2.ZERO
 	_player.global_position = Vector3(start.x, terrain_height(start.x, start.y), start.y)
+
+	_flow = FlowField.new(_terrain) if _terrain else null
+	_refresh_flow(true)
 
 	# Now that the world is in the tree, seat the camera on the player.
 	_camera.global_position = _player.global_position + _camera_offset()
@@ -173,6 +179,20 @@ func _process(delta: float) -> void:
 	_update_camera_rotation(delta)
 	_follow_camera(delta)
 	_update_spawner(delta)
+	_flow_t -= delta
+	if _flow_t <= 0.0:
+		_refresh_flow(false)
+
+
+## Re-flood the flow field if the player moved to another cell (or `force`).
+## Polled every Tuning.FLOW_REFRESH seconds, so it rebuilds at most 4x/sec.
+func _refresh_flow(force: bool) -> void:
+	_flow_t = Tuning.FLOW_REFRESH
+	if _flow == null or _player == null:
+		return
+	var c := _terrain.cell_at(_player.global_position.x, _player.global_position.z)
+	if force or c != _flow.target:
+		_flow.rebuild(c)
 
 
 ## The camera offset for the current yaw (orbits the player horizontally).
@@ -251,6 +271,27 @@ func get_player() -> Player:
 ## to this so they ride the hills and valleys. Returns 0 if there's no terrain.
 func terrain_height(x: float, z: float) -> float:
 	return _terrain.height_at(x, z) if _terrain else 0.0
+
+
+## Which way an enemy at `from` should walk to reach the player at `to`
+## (`dist` = their XZ distance). Close with clear line of sight: straight at
+## the player. Otherwise: the flow field's next step around the boulders.
+func steer_direction(from: Vector3, to: Vector3, dist: float) -> Vector3:
+	var straight := Vector3(to.x - from.x, 0.0, to.z - from.z)
+	straight = straight / dist if dist > 0.001 else Vector3.ZERO
+	if _flow == null:
+		return straight
+	var a := Vector2(from.x, from.z)
+	if dist < Tuning.FLOW_DIRECT_RANGE and _terrain.segment_clear(a, Vector2(to.x, to.z)):
+		return straight
+	var f := _flow.direction_at(a)
+	return straight if f == Vector2.ZERO else Vector3(f.x, 0.0, f.y)
+
+
+## Separation push for `enemy` (see Crowd).
+func separation(enemy: Node3D) -> Vector3:
+	_crowd.refresh(_enemies_root)
+	return _crowd.push(enemy)
 
 
 ## Slide a circle of radius `r` from `from` toward `to` without entering a

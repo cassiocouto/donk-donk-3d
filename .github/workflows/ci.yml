@@ -36,6 +36,9 @@ jobs:
       - name: Map reachability test
         run: godot --headless res://tests/smoke_map.tscn
 
+      - name: Flow field test
+        run: godot --headless res://tests/smoke_flow.tscn
+
       # Optional lint (non-blocking): install gdtoolkit and check formatting.
       - name: gdlint (optional)
         continue-on-error: true

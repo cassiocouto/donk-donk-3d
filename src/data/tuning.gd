@@ -30,6 +30,17 @@ const SPAWN_RING_MIN := 360.0
 const SPAWN_RING_MAX := 430.0
 const SPAWN_PLACEMENT_TRIES := 8  # re-roll a spawn point that lands on a boulder
 
+# --- Horde steering (flow field + separation) -----------------------------
+## Seconds between checks of the player's cell; the flow field is re-flooded
+## when it changed (a rebuild is one BFS over the cell grid, ~1-2 ms).
+const FLOW_REFRESH := 0.25
+## Within this range AND with clear line of sight, enemies chase straight
+## instead of following the field.
+const FLOW_DIRECT_RANGE := 150.0
+const ENEMY_SEPARATION_RADIUS := 20.0
+const ENEMY_SEPARATION_STRENGTH := 45.0  # world units/sec at full overlap
+const ENEMY_SEPARATION_MAX_NEIGHBOURS := 6
+
 # --- XP gems ---------------------------------------------------------------
 const GEM_VALUE := 1
 const GEM_PICKUP_DISTANCE := 12.0

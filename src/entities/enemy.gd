@@ -1,8 +1,10 @@
 extends Area3D
 class_name Enemy
-## A chasing goo blob. Moves straight at the player on the XZ plane, deals
-## contact damage on a per-enemy cooldown, takes knockback, and on death drops
-## an XP gem + a burst. It is an Area3D (not a physics body) so 220 of them stay
+## A chasing goo blob. Steers around boulders by following the play scene's
+## flow field (straight at the player when close with clear line of sight),
+## keeps a little distance from other blobs (separation), deals contact damage
+## on a per-enemy cooldown, takes knockback, and on death drops an XP gem + a
+## burst. It is an Area3D (not a physics body) so 220 of them stay
 ## cheap: movement is manual, and only projectile hit-detection uses overlaps.
 
 const BLOB := "res://assets/enemies/blob.tscn"
@@ -46,9 +48,15 @@ func _physics_process(delta: float) -> void:
 	to_player.y = 0.0
 	var dist := to_player.length()
 
-	# Chase.
-	var dir := to_player.normalized() if dist > 0.001 else Vector3.ZERO
-	var vel := dir * speed + _knockback
+	# Chase: the play scene picks flow-field vs straight steering.
+	var chase := to_player.normalized() if dist > 0.001 else Vector3.ZERO
+	var dir := chase
+	if game and game.has_method("steer_direction"):
+		dir = game.steer_direction(global_position, player.global_position, dist)
+	var sep := Vector3.ZERO
+	if game and game.has_method("separation"):
+		sep = game.separation(self)
+	var vel := dir * speed + sep + _knockback
 	var target_pos := global_position + vel * delta
 	if game and game.has_method("resolve_move"):
 		target_pos = game.resolve_move(global_position, target_pos, Tuning.ENEMY_RADIUS)
@@ -57,8 +65,8 @@ func _physics_process(delta: float) -> void:
 		global_position.y = game.terrain_height(global_position.x, global_position.z)
 	_knockback = _knockback.lerp(Vector3.ZERO, clampf(delta * 6.0, 0.0, 1.0))
 
-	# Face the player.
-	if dist > 0.001:
+	# Face where it's heading.
+	if dir.length_squared() > 0.000001:
 		rotation.y = atan2(dir.x, dir.z)
 
 	# Contact damage on cooldown.
@@ -68,7 +76,7 @@ func _physics_process(delta: float) -> void:
 		_contact_cd = Tuning.ENEMY_CONTACT_COOLDOWN
 		# Shove the player a little.
 		if player.has_method("apply_knockback"):
-			player.apply_knockback(-dir * Tuning.ENEMY_KNOCKBACK_ON_CONTACT)
+			player.apply_knockback(-chase * Tuning.ENEMY_KNOCKBACK_ON_CONTACT)
 
 
 func take_damage(amount: float, knockback: Vector3 = Vector3.ZERO) -> void:
