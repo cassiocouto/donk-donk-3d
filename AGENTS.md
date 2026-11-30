@@ -71,7 +71,7 @@ godot --headless --import
 ./tests/run_headless.sh                 # runs both, uses `godot` on PATH
 ./tests/run_headless.sh /path/to/godot  # or point at a specific binary
 godot --headless res://tests/smoke_menus.tscn   # screens build
-godot --headless res://tests/smoke_play.tscn    # loop: spawns, kills, xp, level-up
+godot --headless res://tests/smoke_play.tscn    # loop: spawns, kills, xp, level-up, juice
 godot --headless res://tests/smoke_map.tscn     # maps: reachability, boulder mask, corridor
 godot --headless res://tests/smoke_flow.tscn    # flow field always leads to the player
 godot --headless res://tests/smoke_gate.tscn    # gate: charge, close, next stage, carried
@@ -143,6 +143,16 @@ unzip g.zip && chmod +x Godot_v4.7.2-stable_linux.x86_64
   flow field on every door close; always reach them through `game.get_terrain()`
   / `get_gate()` / the director, never cache them in an entity. The `Player`
   node is deliberately kept across stages.
+- **Hit-stop and slow motion scale `Engine.time_scale`.** Timers that must
+  end them use real time (`create_timer(t, true, false, true)`), and tests
+  that wait on a timed effect should poll real frames (`process_frame`) or use
+  real-time timers — counting physics frames under slow motion takes longer
+  than you think. Play resets the scale in `_exit_tree`.
+- **The stage exit runs on a paused tree.** Door slam, gem vacuum, flash and
+  the stage-clear summary all play while `get_tree().paused` is true: anything
+  that must animate then needs `Tween.TWEEN_PAUSE_PROCESS` or
+  `PROCESS_MODE_ALWAYS`, and the swap itself is connected `CONNECT_DEFERRED`
+  (it frees nodes from inside an input callback).
 - **Difficulty time is `RunState.run_time`** (read via `game.get_run_time()`),
   not a per-scene timer — it must never reset between stages.
 - **A parse error hangs a test scene** (it never reaches `quit()`).
@@ -162,10 +172,12 @@ unzip g.zip && chmod +x Godot_v4.7.2-stable_linux.x86_64
 src/autoload/   SceneManager, Locale, GameConfig, RunState (singletons)
 src/data/       CharacterDef, roster (SOURCE OF TRUTH), tuning (ALL gameplay +
                 map-gen numbers), upgrades, terrain_data, maps (count/paths)
-src/entities/   player, enemy, projectile, gem, gate, fx, collision_layers
+src/entities/   player, enemy, projectile, gem, gate, boulder_field, fx, fx_ring,
+                damage_number, collision_layers
 src/systems/    stage_director (stage + gate + flow), spawner, flow_field, crowd
 src/states/     boot, splash, main_menu, character_select, play, game_over (.gd + .tscn)
-src/ui/         ui (palette), menu_backdrop, hud, level_up, pause_menu
+src/ui/         ui (palette), menu_backdrop, hud, level_up, pause_menu,
+                stage_summary, debug_overlay
 locales/        translations.csv (en, pt_BR) + imported .translation
 assets/         GENERATED placeholders + terrain_<i>.tscn/.tres (committed, regenerable)
 tools/          placeholder_gen.gd + map_gen.gd (logic); *_headless.gd (CLI) and

@@ -5,7 +5,7 @@ extends Node
 ## handful of "director" switches (retro low-res render, etc.) that the rest
 ## of the game reads. Kept deliberately tiny; this is not a save system.
 
-const GAME_VERSION := "0.1.0"
+const GAME_VERSION := "0.2.0"
 
 ## Default logical window size (16:9). Resizable at runtime; F11 toggles
 ## fullscreen.

@@ -7,7 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-30
+
+The slice becomes a stage-based run (Megabonk × Risk of Rain 2) and gets its
+first polish pass: feedback on every hit, a proper door-closing moment, and
+maps that get harder as you go.
+
 ### Added
+
+- **Game feel.** Floating **damage numbers** and a white **hit-flash** on every
+  enemy hit; an expanding ring on each death; **hit-stop** and **screen shake**
+  when you're struck or a gate follower dies (shake can be turned off via
+  `GameConfig.screen_shake`, exposed in Settings in 0.3.0); gems **pop out**
+  of the body on a short arc; a **level-up beat** (the level label punches, a
+  ring bursts, the game slows for a moment) before the upgrade cards appear.
+- **Closing the door is a moment now.** The sim pauses, the door slams shut,
+  the screen flashes, every **gem left on the floor is vacuumed** into you
+  (their XP lands in the next stage — nothing is lost at the door any more),
+  and a **stage-clear summary** shows the time on the stage, kills, followers
+  and gems before **A / Enter / F** takes you on.
+- **Maps get denser every stage.** Nine maps in three boulder-density tiers
+  (10/16/20 %): stage 1 is open, stage 2 tighter, stage 3 onward the densest.
+  Each stage also gets its own **ground tint** (green, autumn, frost, ember).
+- **Debug overlay** (F3 / gamepad **Back**, debug builds only): FPS, draw
+  calls, entity counts, flow-field rebuilds, current map and tier, time scale.
 
 - **Stages and the gate** — the single arena becomes a chain of stages
   (Megabonk × Risk of Rain 2). Each stage is a generated map: explore it, find
@@ -68,6 +91,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Boulders block shots.** Projectiles stop at a rock (with a chip burst) and
+  the auto-aim ignores enemies hidden behind one, so no shot is wasted.
+- **The gate keeps off the arena wall** (at least 9 cells from the border), so
+  the charge fight no longer happens with the camera staring past the edge.
+- CI and the docs target **Godot 4.7.2**.
 - `play.gd` is split: `StageDirector` (terrain, flow field, gate, stage
   transitions) and `Spawner` (difficulty ramp, gate pressure) are their own
   nodes under `src/systems/`; the play scene remains the entity hub.
@@ -127,5 +155,6 @@ runs from a clean checkout with only Godot 4.3 installed.
 - No persistence: unlocks, settings and high scores are not saved yet.
 - Frost is permanently locked (content stub).
 
-[Unreleased]: https://github.com/cassiocouto/donk-donk-3d/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/cassiocouto/donk-donk-3d/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/cassiocouto/donk-donk-3d/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/cassiocouto/donk-donk-3d/releases/tag/v0.1.0

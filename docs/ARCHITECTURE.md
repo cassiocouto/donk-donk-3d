@@ -596,7 +596,7 @@ live subtree like this is a neat Godot capability worth remembering.
 
 ## 7. The entities
 
-All six live in [`src/entities/`](../src/entities/) and are built entirely in
+All live in [`src/entities/`](../src/entities/) and are built entirely in
 code — their `_ready()` creates their own collision shapes and loads their
 visual scene.
 
@@ -625,7 +625,9 @@ will feel broken.
 group for the nearest target within `attack_range` (using squared distances, to
 avoid square roots), then fires `projectile_count` projectiles fanned
 symmetrically around the aim direction at `PLAYER_MULTISHOT_SPREAD` degrees
-apart.
+apart. Enemies hidden behind a boulder are skipped (`game.has_line_of_sight`, a
+`TerrainData.segment_clear` sample), so the auto-aim never wastes a shot into a
+rock.
 
 **I-frames.** After taking damage, `_iframes` blocks further damage for 0.6 s,
 so standing in a crowd doesn't delete you instantly.
@@ -654,19 +656,27 @@ any physics.
 Knockback is a velocity added on hit and decayed with `lerp` toward zero — a
 cheap, framerate-aware spring that shows up in three entities here.
 
+Every hit also sets a shared white `material_overlay` on the model's meshes for
+`HIT_FLASH_TIME` (one material for the whole horde) and asks the hub for a
+floating damage number. A kill reports `register_kill(heavy)`: gate followers
+count as heavy (elites will too) and earn a hit-stop and a little shake.
+
 ### Projectile — [`projectile.gd`](../src/entities/projectile.gd)
 
 `extends Area3D`, and the only entity that uses the physics engine. It connects
 `area_entered` and checks `area is Enemy`. It tracks `_already_hit` so a
 piercing shot can't hit the same enemy twice, decrements `pierce` on each hit,
-and frees itself when pierce runs out, after 3 seconds, or outside the arena.
+and frees itself when pierce runs out, after 3 seconds, outside the arena, or
+the moment its centre enters a boulder cell (with a grey rock-chip burst).
 
 It hugs the terrain at +12 units so shots land on sloped ground rather than
 flying into a hillside or over a valley.
 
 ### Gem — [`gem.gd`](../src/entities/gem.gd)
 
-Sits where an enemy died. Once the player is within `pickup_radius` it
+Pops out of the body on a short arc (`GEM_POP_*`; never landing in a rock,
+and not collectable mid-air), then sits on the ground. Once the player is
+within `pickup_radius` it
 accelerates toward them (that's the "magnet" upgrade's target), and is collected
 within 12 units. The acceleration ramp (`+600/s`, capped at 520) is what makes
 pickups feel satisfying rather than instant.
@@ -683,9 +693,33 @@ the play scene forwards the `interact` action to it. Details in
 ### FX — [`fx.gd`](../src/entities/fx.gd)
 
 Not an entity in the tree — a **static factory** producing one-shot
-`GPUParticles3D` bursts for hits and deaths. Each burst carries a child `Timer`
-that calls `queue_free` on it after its lifetime, so nothing leaks and the play
-scene doesn't track them.
+`GPUParticles3D` bursts for hits, deaths and rock chips. Each burst carries a
+child `Timer` that calls `queue_free` on it after its lifetime, so nothing
+leaks and the play scene doesn't track them. `FX.ring()` returns an
+[`FxRing`](../src/entities/fx_ring.gd) — a flat torus that expands and fades —
+used for deaths, level-ups and the gate door. A
+[`DamageNumber`](../src/entities/damage_number.gd) is a billboarded `Label3D`
+that rises and fades; the hub caps them at `DAMAGE_NUMBER_MAX` alive.
+
+### Game feel — hit-stop, slow motion, shake
+
+All three live in the play scene, with their numbers in `Tuning`:
+
+- **Hit-stop / slow motion** set `Engine.time_scale` and restore it from a
+  **real-time** timer (`create_timer(t, true, false, true)` —
+  `ignore_time_scale`), since a scaled timer would itself be slowed. A
+  generation counter (`_warp_gen`) makes a newer warp win over an older one's
+  pending restore, and `_exit_tree` always resets the scale so a scene change
+  can never leave the engine in slow motion.
+- **Shake** is "trauma" (0..1) added by events and decaying per second; the
+  camera's `h_offset`/`v_offset` jitter by `SHAKE_MAX_OFFSET × trauma²`, which
+  leaves the follow lerp and `look_at` untouched. `GameConfig.screen_shake`
+  turns it off.
+- **The level-up beat**: on a level-up the HUD punches the level label, a ring
+  bursts around the player and the game drops to `LEVELUP_SLOWMO` for
+  `LEVELUP_BEAT_TIME` real seconds — only then does the upgrade overlay pause
+  the tree. Without the beat, the overlay would freeze the moment before you
+  could see it.
 
 ---
 
@@ -849,8 +883,15 @@ Play that owns everything stage-shaped:
 | `gate` | The `Gate` entity on `terrain.gate_cell` |
 
 `load_stage(i)` unloads the previous stage's terrain and gate, loads variant
-`i`, places the gate, puts the player on the start cell and floods the flow
-field. Play's entity API (`terrain_height`, `resolve_move`, `steer_direction`,
+`i`, tints its ground and boulders with `Tuning.stage_tint(stage)` (duplicated
+materials, so the saved resources stay untouched), places the gate, puts the
+player on the start cell and floods the flow field.
+
+**Density tiers.** The nine committed maps come in three tiers of boulder
+coverage (`Tuning.MAP_DENSITY_TIERS`: 10/16/20 %), three variants each.
+Stage N draws from tier `Tuning.map_tier(N)` = min(N−1, 2) via
+`Maps.random_for_stage(stage, current)`, so the rocks thicken as the run goes
+on and two stages in a row never share a layout. Play's entity API (`terrain_height`, `resolve_move`, `steer_direction`,
 `get_gate`, …) simply forwards to whatever the director currently holds, so
 entities never notice a stage change.
 
@@ -863,7 +904,7 @@ stateDiagram-v2
     CHARGING --> CHARGING: charge += Δt / 30 s<br/>only while inside
     CHARGING --> READY: charge = 1
     READY --> CLOSED: interact (inside ring)<br/>capture enemies in ring
-    CLOSED --> [*]: director loads next stage
+    CLOSED --> [*]: door slam + summary,<br/>then the next stage
 ```
 
 - **Input.** The `interact` action (gamepad **A**, keyboard **F**) is read in
@@ -886,18 +927,34 @@ stateDiagram-v2
 
 ### The stage transition
 
-`closed` is handled with `call_deferred` (we're inside an input callback, and
-the swap frees nodes):
+Closing the door runs a short exit sequence over a **paused** sim:
+
+1. `play.begin_stage_exit()` pauses the tree (and cancels any slow motion).
+2. The door slams (a bounce tween on the `Door` node), the HUD flashes white, a
+   ring bursts around the gate, and `play.vacuum_gems()` flies every gem left
+   on the floor into the player, summing their XP.
+3. After `GATE_DOOR_TIME` a [`StageSummary`](../src/ui/stage_summary.gd) opens:
+   time on the stage, kills, followers, gems vacuumed. It ignores input for
+   `STAGE_SUMMARY_INPUT_DELAY` so a mashed **A** can't skip it unread.
+4. **A / Enter / F** continues — handled `CONNECT_DEFERRED`, since we're inside
+   the summary's input callback and the swap frees nodes:
 
 ```
 RunState.stage += 1
 RunState.carried_enemies = carried            ← the baton, like every run fact
 play.clear_stage_entities()                   enemies, gems, projectiles, fx
-director.load_stage(Maps.random_other(i))     a DIFFERENT variant
+director.load_stage(Maps.random_for_stage(stage, i))
+                                              a DIFFERENT variant, denser tier
 spawner.spawn_carried(...)                    ring 160–240 around the new start,
                                               hp × GATE_CARRY_HP_MULT (1.5)
-play.snap_camera(); HUD fade-in + "Stage N" banner
+play.snap_camera(); unpause; player.gain_xp(vacuumed gems)
+HUD fade-in + "Stage N" banner
 ```
+
+Everything that animates during the sequence (door, gems, flash, fade, the
+summary) uses tweens with `TWEEN_PAUSE_PROCESS` or `PROCESS_MODE_ALWAYS`, and
+the run clock doesn't tick while paused — time spent reading the summary never
+counts toward difficulty.
 
 What carries over and what doesn't:
 
@@ -905,7 +962,8 @@ What carries over and what doesn't:
 | --- | --- |
 | The `Player` node itself → level, XP, every upgraded stat, current HP | The map, gate and flow field |
 | `RunState.run_time` — the difficulty clock | Enemies outside the ring |
-| Kill count | Gems left on the floor |
+| Kill count | — |
+| Gems left on the floor (vacuumed, XP granted on arrival) | — |
 
 Keeping the very same `Player` node (instead of rebuilding the scene and
 copying stats into a new one) is what makes "keep level, upgrades and HP"
@@ -1045,8 +1103,15 @@ of the 3D camera. Higher `layer` draws on top:
 `get_tree().paused = true` freezes `_process` and `_physics_process` for the
 whole tree — including, by default, the menu you just opened. The fix is
 `process_mode = Node.PROCESS_MODE_ALWAYS` on the overlay, which both
-[`pause_menu.gd`](../src/ui/pause_menu.gd) and
-[`level_up.gd`](../src/ui/level_up.gd) set in `_ready()`.
+[`pause_menu.gd`](../src/ui/pause_menu.gd),
+[`level_up.gd`](../src/ui/level_up.gd) and
+[`stage_summary.gd`](../src/ui/stage_summary.gd) set in `_ready()`. Effects
+that must keep playing over a paused sim (the gate's door, the vacuumed gems,
+the HUD flash and fade) use `Tween.TWEEN_PAUSE_PROCESS` instead.
+
+A [`DebugOverlay`](../src/ui/debug_overlay.gd) (F3 / gamepad **Back**, debug
+builds only) shows FPS, draw calls, entity counts, flow-field rebuilds, the
+map and its tier, and the engine time scale.
 
 The play scene owns the pause *state* (`_overlay_open`); the overlays just emit
 a signal and free themselves. That keeps the "is the game running" question
@@ -1224,17 +1289,16 @@ Two things make this work:
 Honest notes on where the current design will strain — most already tracked in
 [`ROADMAP.md`](ROADMAP.md).
 
-- **Only three maps.** Stages pick a different variant each time, but stage 4
-  repeats a layout you've seen. More variants cost ~0.8 MB each in committed
-  terrain scenes; runtime generation would need the generator out of `tools/`.
-- **Gems are lost at the door.** Uncollected XP on the old map disappears on
-  the stage swap — simplest choice; a vacuum-on-close would be friendlier.
-- **Projectiles ignore boulders.** Shots fly through rocks, and targeting picks
-  the nearest enemy even behind one.
+- **Nine maps.** Three per density tier; from stage 3 on, every stage draws
+  from the same three densest layouts. More variants cost ~0.85 MB each in
+  committed terrain scenes; runtime generation would need the generator out of
+  `tools/`.
+- **Hit-stop is global.** It scales `Engine.time_scale`, so everything slows —
+  including anything that should not (none yet; audio will need a look).
 - **The gate pointer is approximate.** It maps the world offset by camera yaw
   only, ignoring perspective; fine as a compass, not a precise marker.
 - **Targeting is O(n) per shot.** `_nearest_enemy()` scans every enemy in the
-  group. At 220 enemies and a fast fire rate that's noticeable; a spatial grid
+  group (plus a line-of-sight sample for each closer candidate). At 220 enemies and a fast fire rate that's noticeable; a spatial grid
   would fix it if it ever matters.
 - **No object pooling.** Every projectile, enemy, gem and particle burst is
   allocated and freed. Fine at current scale, but the first place to look if

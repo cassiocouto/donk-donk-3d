@@ -160,15 +160,20 @@ path.
 | **Splash** | Any button | Any key / click |
 | **Main Menu** | Stick/D-pad · **A** select · **X** language · **B** back | ↑/↓ or W/S · Enter select · **L** language · Esc quit |
 | **Character Select** | Stick/D-pad · **A** confirm · **B** back | Arrows / WASD · mouse hover · Enter confirm · Esc back |
-| **Arena** | Left stick move · **A** use the gate · **right stick / LB-RB** rotate camera · **Start** pause | WASD / Arrows · **F** use the gate · **Q/E** rotate camera · Esc pause · **F10** retro |
+| **Arena** | Left stick move · **A** use the gate · **right stick / LB-RB** rotate camera · **Start** pause · **Back** debug overlay¹ | WASD / Arrows · **F** use the gate · **Q/E** rotate camera · Esc pause · **F10** retro · **F3** debug overlay¹ |
+| **Stage clear** | **A** continue | Enter / **F** continue |
 | **Level-up** | D-pad/stick pick · **A** choose | ←/→ pick · Enter or **1/2/3** · mouse |
 | **Pause** | **B / Start** resume · **Y** quit to menu | Esc resume · **Q** quit to menu |
 | **Game Over** | Stick/D-pad · **A** select | ↑/↓ · Enter select |
 
+¹ Debug builds only (editor / `--debug` exports): FPS, draw calls, entity
+counts, flow-field rebuilds, current map and tier.
+
 You **auto-attack** — no fire button. **A / F** at the gate starts charging it
 (stay inside the ring — the horde doubles up meanwhile) and, once it's ready,
 closes the door: anything inside the ring with you follows you to the next
-stage, tougher. An arrow at the screen edge points to an off-screen gate. Movement is **camera-relative**, so
+stage, tougher, and every gem still on the floor is vacuumed into you. A
+stage-clear summary waits for **A** before the next map loads. An arrow at the screen edge points to an off-screen gate. Movement is **camera-relative**, so
 rotating the camera keeps "up" heading away from it. Bindings live in the
 **Input Map** (`project.godot`), not hard-coded scancodes, so they're easy to
 rebind or extend.
@@ -228,7 +233,10 @@ slope-limits the heightmap so the whole surface is walkable, then BFS-verifies
 that form chokepoints, blobs that break up open ground), places the start and
 the gate (the free cell farthest from the start), and BFS-proves every free cell
 is connected and that a corridor at least 3 cells wide joins start and gate.
-Three variants ship; each stage picks one different from the last.
+Nine variants ship in three **boulder-density tiers** (10/16/20 % of the
+cells): stage 1 plays a sparse map, stage 2 a denser one, stage 3 onward the
+densest, each tinted with its own palette and never the same layout twice in a
+row. The gate always sits well off the arena wall.
 
 ```sh
 godot --headless --script res://tools/gen_map_headless.gd   # regenerate maps
@@ -238,7 +246,7 @@ godot --headless res://tests/smoke_map.tscn                 # re-verify reachabi
 
 Tune it via `GRID`, `MAX_SLOPE_DEG` and the feature counts in
 [`tools/map_gen.gd`](tools/map_gen.gd), and the boulder rules (`MAP_*`) in
-[`src/data/tuning.gd`](src/data/tuning.gd); `Maps.COUNT` sets how many variants.
+[`src/data/tuning.gd`](src/data/tuning.gd); `Maps.PER_TIER` / `Maps.TIERS` set how many variants.
 The terrain scenes embed the generated boulder mesh, so run the placeholder
 generator first when both changed.
 See [`tools/README.md`](tools/README.md) for the full write-up.
@@ -324,9 +332,9 @@ _All art below is code-generated placeholder — swap for real art anytime._
 | --- | --- |
 | ![Arena](docs/screenshots/arena.png) | ![Charging the gate](docs/screenshots/gate.png) |
 
-| Game Over |
-| --- |
-| ![Game over](docs/screenshots/game_over.png) |
+| Stage clear | Game Over |
+| --- | --- |
+| ![Stage clear](docs/screenshots/stage_clear.png) | ![Game over](docs/screenshots/game_over.png) |
 
 Regenerate these with `CAPTURE_DIR=/tmp/shots xvfb-run -a godot --rendering-driver
 opengl3 res://tests/capture_shots.tscn` (needs `xvfb`: `sudo apt install xvfb`).

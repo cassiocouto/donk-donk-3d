@@ -46,28 +46,29 @@ CHANGELOG updated at every step.
 
 ---
 
-## 0.2.0 — Polish the slice (fixes + game feel)
+## 0.2.0 — Polish the slice (fixes + game feel) ✅ released 2026-11-30
 
 Known issues first:
 
-- [ ] **Projectiles vs boulders**: rocks block shots, and auto-targeting skips
+- [x] **Projectiles vs boulders**: rocks block shots, and auto-targeting skips
       enemies without line of sight (`TerrainData.segment_clear`).
-- [ ] **Gate near the map edge** shows the void past the wall: keep the gate
+- [x] **Gate near the map edge** shows the void past the wall: keep the gate
       away from the border in `map_gen` (and see *closed border* in 0.4.0).
-- [ ] **Gems vacuumed on door close** instead of being lost.
-- [ ] Bump CI and the AGENTS.md download snippet to **Godot 4.7.2**.
+- [x] **Gems vacuumed on door close** instead of being lost.
+- [x] Bump CI and the AGENTS.md download snippet to **Godot 4.7.2**.
 
 Game feel ("juice"):
 
-- [ ] Floating damage numbers; enemy **hit-flash** (emission tween).
-- [ ] Short **hit-stop** on heavy kills; light **screen shake** (toggleable).
-- [ ] Death particles; gems pop out with a small arc.
-- [ ] Level-up pop (flash + scale punch on the HUD).
-- [ ] **Gate polish**: door-close animation, flash/fade on the transition, and
+- [x] Floating damage numbers; enemy **hit-flash** (white overlay).
+- [x] Short **hit-stop** on heavy kills; light **screen shake** (toggleable).
+- [x] Death particles; gems pop out with a small arc.
+- [x] Level-up pop (flash + scale punch on the HUD).
+- [x] **Gate polish**: door-close animation, flash/fade on the transition, and
       a **stage-clear summary** (time, kills, XP, followers).
-- [ ] **Per-stage scaling**: boulder density and palette shift with the stage
-      number, so stage 4 doesn't look like stage 1.
-- [ ] Debug overlay (FPS, enemy count, flow-field rebuilds) behind a dev key.
+- [x] **Per-stage scaling**: boulder density and palette shift with the stage
+      number, so stage 4 doesn't look like stage 1 (three density tiers × three
+      maps; the ground tint cycles).
+- [x] Debug overlay (FPS, enemy count, flow-field rebuilds) behind a dev key.
 
 ## 0.3.0 — Packaging (menus, save, onboarding)
 

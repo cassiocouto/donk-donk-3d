@@ -68,7 +68,9 @@ valleys, guaranteed free of unreachable or trappable zones.
 
 ### What it produces
 
-Per variant `i` (count in `src/data/maps.gd`):
+Per variant `i` (count in `src/data/maps.gd`: `PER_TIER` variants for each of
+`TIERS` boulder-density tiers; variant `i` is tier `i / PER_TIER`, generated at
+`Tuning.MAP_DENSITY_TIERS[tier]` coverage):
 
 | Output | Path | Notes |
 | --- | --- | --- |
