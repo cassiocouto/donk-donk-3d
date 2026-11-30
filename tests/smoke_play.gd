@@ -61,7 +61,14 @@ func _run() -> void:
 		and flashed._meshes[0].material_overlay != null)
 	await _frames(int(Tuning.HIT_FLASH_TIME * 60.0) + 4)
 	_check("hit-flash overlay off", flashed._meshes[0].material_overlay == null)
-	var drop := player.global_position + Vector3(200, 0, 0)
+	# A free spot (enemies never die inside a rock, so neither do gems drop there).
+	var drop := player.global_position
+	for k in 64:
+		var a := k * 0.7
+		var cand := player.global_position + Vector3(cos(a), 0, sin(a)) * (120.0 + k * 4.0)
+		if not play.get_terrain().circle_blocked(Vector2(cand.x, cand.z), Tuning.ENEMY_RADIUS):
+			drop = cand
+			break
 	play.spawn_gem(drop)
 	var popped: Gem = play._gems_root.get_child(-1)
 	await _frames(int(Tuning.GEM_POP_TIME * 60.0) + 4)
@@ -175,6 +182,20 @@ func _run() -> void:
 			not is_instance_valid(shot) and is_equal_approx(hidden.hp, 1000.0))
 		hidden.queue_free()
 		play.spawner.enabled = true
+
+	# --- Debug overlay: toggles on the dev action, which has a gamepad binding ---
+	var pad := false
+	for e in InputMap.action_get_events("toggle_debug"):
+		pad = pad or e is InputEventJoypadButton
+	_check("debug overlay bound to a gamepad button", pad)
+	play.toggle_debug()
+	await _frames(2)
+	var dbg: DebugOverlay = play._debug
+	_check("debug overlay shows counters", dbg != null
+		and dbg.text().contains(Locale.t("debug.enemies")))
+	play.toggle_debug()
+	await _frames(1)
+	_check("debug overlay toggles off", play._debug == null)
 
 	# --- Let the real loop run for a bit; assert no crash ---
 	await _frames(30)

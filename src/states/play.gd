@@ -31,6 +31,7 @@ var _gems_root: Node3D
 var _fx_root: Node3D
 var _numbers_root: Node3D
 var _hud: HUD
+var _debug: DebugOverlay
 
 # Retro low-res pipeline
 var _retro_layer: CanvasLayer
@@ -308,6 +309,31 @@ func clear_stage_entities() -> void:
 			c.queue_free()
 
 
+## Dev overlay (F3 / gamepad Back), debug builds only.
+func toggle_debug() -> void:
+	if not OS.is_debug_build():
+		return
+	if _debug:
+		_debug.queue_free()
+		_debug = null
+		return
+	_debug = DebugOverlay.new()
+	_debug.game = self
+	add_child(_debug)
+
+
+## Live counters for the debug overlay.
+func debug_stats() -> Dictionary:
+	var flow := director.flow if director else null
+	return {
+		"enemies": _enemies_root.get_child_count(),
+		"projectiles": _projectiles_root.get_child_count(),
+		"gems": _gems_root.get_child_count(),
+		"flow": flow.rebuilds if flow else 0,
+		"variant": director.variant if director else -1,
+	}
+
+
 ## The door just closed: freeze the sim (and any slow motion) for the
 ## stage-exit sequence. The director unpauses once the next stage is loaded.
 func begin_stage_exit() -> void:
@@ -501,6 +527,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("toggle_retro"):
 		_toggle_retro()
+		return
+	if event.is_action_pressed("toggle_debug"):
+		toggle_debug()
 		return
 	if _dead or _overlay_open or _levelup_beat:
 		return

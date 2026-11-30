@@ -74,3 +74,11 @@ summary.kills,Enemies slain,Inimigos abatidos
 summary.followers,Followers through the door,Seguidores pela porta
 summary.gems,Gems vacuumed at the door,Gemas aspiradas na porta
 summary.continue,Continue    [A / Enter],Continuar    [A / Enter]
+debug.fps,FPS,FPS
+debug.enemies,Enemies,Inimigos
+debug.projectiles,Shots,Tiros
+debug.gems,Gems,Gemas
+debug.draw_calls,Draw calls,Draw calls
+debug.flow,Flow rebuilds,Reconstruções do fluxo
+debug.map,Map (tier),Mapa (nível)
+debug.time_scale,Time scale,Escala de tempo

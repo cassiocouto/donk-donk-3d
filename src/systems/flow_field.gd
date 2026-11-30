@@ -20,6 +20,8 @@ const DIRS: Array[Vector2i] = [
 ]
 const NEXT_UNKNOWN := -2
 
+## How many times the field was re-flooded (debug overlay).
+var rebuilds: int = 0
 var terrain: TerrainData
 ## The cell the field currently flows toward ((-1,-1) before the first build).
 var target: Vector2i = Vector2i(-1, -1)
@@ -48,6 +50,7 @@ func _init(t: TerrainData) -> void:
 ## Re-flood the field toward `target_cell`. A blocked/out-of-bounds target
 ## leaves every distance at -1 (callers fall back to a straight chase).
 func rebuild(target_cell: Vector2i) -> void:
+	rebuilds += 1
 	target = target_cell
 	_dist.fill(-1)
 	_next.fill(NEXT_UNKNOWN)
