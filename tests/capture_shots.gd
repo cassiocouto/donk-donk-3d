@@ -8,6 +8,7 @@ const OUT_DEFAULT := "user://"
 
 
 func _ready() -> void:
+	SaveState.use_file("user://capture_save.cfg")  # not the real save
 	_run()
 
 
@@ -51,6 +52,7 @@ func _run() -> void:
 	over.queue_free()
 	await get_tree().process_frame
 
+	SaveState.delete_file()
 	print("CAPTURE DONE")
 	get_tree().quit()
 

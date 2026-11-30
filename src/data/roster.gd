@@ -30,9 +30,11 @@ static func all() -> Array[CharacterDef]:
 	list.append(CharacterDef.new(
 		"fern", "char.fern.name", "char.fern.role", "char.fern.blurb",
 		Color("#c8a880"), Color("#3a7a4a"), Color("#78d080"), true))
-	list.append(CharacterDef.new(
+	var frost := CharacterDef.new(
 		"frost", "char.frost.name", "char.frost.role", "char.frost.blurb",
-		Color("#d0d8e0"), Color("#3a6a8a"), Color("#80d0f0"), false))
+		Color("#d0d8e0"), Color("#3a6a8a"), Color("#80d0f0"), false)
+	frost.unlock_stage = Tuning.FROST_UNLOCK_STAGE
+	list.append(frost)
 	return list
 
 

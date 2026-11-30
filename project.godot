@@ -23,6 +23,7 @@ boot_splash/bg_color=Color(0.058824, 0.05098, 0.078431, 1)
 
 GameConfig="*res://src/autoload/game_config.gd"
 Locale="*res://src/autoload/locale.gd"
+SaveState="*res://src/autoload/save_state.gd"
 RunState="*res://src/autoload/run_state.gd"
 SceneManager="*res://src/autoload/scene_manager.gd"
 

@@ -27,6 +27,9 @@ class_name CharacterDef
 
 ## Locked characters appear dimmed in the grid and cannot be confirmed.
 @export var unlocked: bool = true
+## For a locked character: reaching this stage in any run unlocks it for good
+## (saved by SaveState). 0 = no unlock condition.
+@export var unlock_stage: int = 0
 
 
 func _init(

@@ -61,6 +61,7 @@ func _ready() -> void:
 
 	_build_world()
 	_apply_render_mode()
+	GameConfig.changed.connect(_on_config_changed)
 
 	# The world is in the tree now: load the first stage (puts the player on
 	# its start cell), then start spawning and seat the camera.
@@ -181,10 +182,15 @@ func _reparent_world(new_parent: Node) -> void:
 		_world.reparent(new_parent)
 
 
-## Toggle the retro filter live (bound to a key in _unhandled_input).
+## Toggle the retro filter live (bound to a key in _unhandled_input). The
+## render mode follows through `_on_config_changed`, like a Settings change.
 func _toggle_retro() -> void:
 	GameConfig.toggle_retro_lowres()
-	_apply_render_mode()
+
+
+func _on_config_changed(setting: String) -> void:
+	if setting == "retro":
+		_apply_render_mode()
 
 
 # ---------------------------------------------------------------------------

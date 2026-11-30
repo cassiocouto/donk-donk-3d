@@ -17,6 +17,8 @@ const SCENES := [
 
 
 func _ready() -> void:
+	# Never touch the player's real save file.
+	SaveState.use_file("user://smoke_menus_save.cfg")
 	_run()
 
 
@@ -41,4 +43,5 @@ func _run() -> void:
 	Locale.cycle()
 
 	print("SMOKE ", "PASS" if ok else "FAIL")
+	SaveState.delete_file()
 	get_tree().quit(0 if ok else 1)

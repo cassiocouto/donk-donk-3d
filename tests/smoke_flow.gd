@@ -16,6 +16,8 @@ var _fails: Array[String] = []
 
 
 func _ready() -> void:
+	# Never touch the player's real save file.
+	SaveState.use_file("user://smoke_flow_save.cfg")
 	_run()
 
 
@@ -35,6 +37,7 @@ func _run() -> void:
 		_verify_field(i)
 	await _verify_in_play()
 	print("FLOW ", "PASS" if _fails.is_empty() else "FAIL " + str(_fails))
+	SaveState.delete_file()
 	get_tree().quit(0 if _fails.is_empty() else 1)
 
 

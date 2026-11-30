@@ -119,6 +119,8 @@ const GATE_CARRY_RING_MAX := 240.0
 const GATE_POINTER_HIDE_DIST := 280.0
 
 # --- Stages ----------------------------------------------------------------
+## Reaching this stage in any run unlocks Frost for good.
+const FROST_UNLOCK_STAGE := 3
 const GATE_DOOR_TIME := 0.9     # door slam + gem vacuum before the summary (sim paused)
 const STAGE_SUMMARY_INPUT_DELAY := 0.4  # summary ignores input this long (no mash-skip)
 const STAGE_BANNER_TIME := 2.5  # seconds the "Stage N" banner stays up

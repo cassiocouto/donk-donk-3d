@@ -12,6 +12,8 @@ var _fails: Array[String] = []
 
 
 func _ready() -> void:
+	# Never touch the player's real save file.
+	SaveState.use_file("user://smoke_play_save.cfg")
 	_run()
 
 
@@ -214,6 +216,7 @@ func _run() -> void:
 	_check("no enemy inside a boulder (%d)" % stuck, stuck == 0)
 
 	print("SIM ", "PASS" if _fails.is_empty() else "FAIL " + str(_fails))
+	SaveState.delete_file()
 	get_tree().quit(0 if _fails.is_empty() else 1)
 
 

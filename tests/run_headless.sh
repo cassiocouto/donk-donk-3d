@@ -23,7 +23,7 @@ fi
 
 fail=0
 for scene in tests/smoke_menus.tscn tests/smoke_play.tscn tests/smoke_map.tscn \
-		tests/smoke_flow.tscn tests/smoke_gate.tscn; do
+		tests/smoke_flow.tscn tests/smoke_gate.tscn tests/smoke_save.tscn; do
 	echo "== $scene =="
 	if "${TIMEOUT[@]}" "$GODOT" --headless "res://$scene"; then
 		echo "  passed"

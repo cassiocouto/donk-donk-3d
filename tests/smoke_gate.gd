@@ -21,6 +21,8 @@ var _fails: Array[String] = []
 
 
 func _ready() -> void:
+	# Never touch the player's real save file.
+	SaveState.use_file("user://smoke_gate_save.cfg")
 	_run()
 
 
@@ -233,4 +235,5 @@ func _run() -> void:
 	play.queue_free()
 	await _frames(2)
 	print("GATE ", "PASS" if _fails.is_empty() else "FAIL " + str(_fails))
+	SaveState.delete_file()
 	get_tree().quit(0 if _fails.is_empty() else 1)

@@ -42,6 +42,9 @@ jobs:
       - name: Gate + stage transition test
         run: godot --headless res://tests/smoke_gate.tscn
 
+      - name: Save file test
+        run: godot --headless res://tests/smoke_save.tscn
+
       # Optional lint (non-blocking): install gdtoolkit and check formatting.
       - name: gdlint (optional)
         continue-on-error: true
