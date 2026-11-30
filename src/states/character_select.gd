@@ -286,6 +286,7 @@ func _swap_model(def: CharacterDef) -> void:
 		if not SaveState.is_available(def):
 			_tint_icy(model)
 		_model_holder.add_child(model)
+		ModelAnim.new(model).loop("idle")
 
 
 ## Give a locked fighter a cold, frozen tint by overriding albedo toward ice.

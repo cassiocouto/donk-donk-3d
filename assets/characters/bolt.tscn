@@ -1,62 +1,62 @@
-[gd_scene load_steps=19 format=3]
+[gd_scene format=3]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_n81n2"]
-albedo_color = Color(0.721569, 0.603922, 0.117647, 1)
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ys1a5"]
+albedo_color = Color(0.72156864, 0.6039216, 0.11764706, 1)
 metallic_specular = 0.15
 roughness = 0.9
 
-[sub_resource type="BoxMesh" id="BoxMesh_toent"]
+[sub_resource type="BoxMesh" id="BoxMesh_yg6xm"]
 size = Vector3(14, 12, 9)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fpu6p"]
-albedo_color = Color(0.972549, 0.878431, 0.313726, 1)
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_csoc1"]
+albedo_color = Color(0.972549, 0.8784314, 0.3137255, 1)
 metallic_specular = 0.15
 roughness = 0.9
 
-[sub_resource type="BoxMesh" id="BoxMesh_wfs4y"]
+[sub_resource type="BoxMesh" id="BoxMesh_cfqsa"]
 size = Vector3(14.4, 2.4, 9.4)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mff2v"]
-albedo_color = Color(0.941176, 0.784314, 0.564706, 1)
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vii48"]
+albedo_color = Color(0.9411765, 0.78431374, 0.5647059, 1)
 metallic_specular = 0.15
 roughness = 0.9
 
-[sub_resource type="BoxMesh" id="BoxMesh_b8rvl"]
+[sub_resource type="BoxMesh" id="BoxMesh_lo3tt"]
 size = Vector3(9, 9, 9)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dyoo8"]
-albedo_color = Color(0.101961, 0.0784314, 0.12549, 1)
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3t5h2"]
+albedo_color = Color(0.101960786, 0.078431375, 0.1254902, 1)
 metallic_specular = 0.15
 roughness = 0.9
 
-[sub_resource type="BoxMesh" id="BoxMesh_jc083"]
+[sub_resource type="BoxMesh" id="BoxMesh_je3n7"]
 size = Vector3(1.6, 1.6, 0.6)
 
-[sub_resource type="BoxMesh" id="BoxMesh_fiq04"]
+[sub_resource type="BoxMesh" id="BoxMesh_qh4a7"]
 size = Vector3(1.6, 1.6, 0.6)
 
-[sub_resource type="BoxMesh" id="BoxMesh_p32al"]
+[sub_resource type="BoxMesh" id="BoxMesh_1benl"]
 size = Vector3(4, 12, 4)
 
-[sub_resource type="BoxMesh" id="BoxMesh_qrau5"]
+[sub_resource type="BoxMesh" id="BoxMesh_ecna0"]
 size = Vector3(4, 12, 4)
 
-[sub_resource type="BoxMesh" id="BoxMesh_2totv"]
+[sub_resource type="BoxMesh" id="BoxMesh_pbhn4"]
 size = Vector3(5, 12, 5)
 
-[sub_resource type="BoxMesh" id="BoxMesh_hgdj5"]
+[sub_resource type="BoxMesh" id="BoxMesh_iva3b"]
 size = Vector3(5, 12, 5)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_l4ceq"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1pigb"]
 transparency = 1
 cull_mode = 2
 shading_mode = 0
 albedo_color = Color(0, 0, 0, 0.32)
 
-[sub_resource type="PlaneMesh" id="PlaneMesh_tm5ih"]
+[sub_resource type="PlaneMesh" id="PlaneMesh_gsfds"]
 size = Vector2(19.6, 19.6)
 
-[sub_resource type="Animation" id="Animation_tnfxm"]
+[sub_resource type="Animation" id="Animation_hqsxw"]
 loop_mode = 1
 tracks/0/type = "position_3d"
 tracks/0/imported = false
@@ -71,16 +71,16 @@ tracks/1/enabled = true
 tracks/1/path = NodePath("Rig/ShoulderL")
 tracks/1/interp = 1
 tracks/1/loop_wrap = true
-tracks/1/keys = PackedFloat32Array(0, 1, 0.0348995, 0, 0, 0.999391, 0.5, 1, -0.0174524, 0, 0, 0.999848, 1, 1, 0.0348995, 0, 0, 0.999391)
+tracks/1/keys = PackedFloat32Array(0, 1, 0.034899496, 0, 0, 0.99939084, 0.5, 1, -0.017452406, 0, 0, 0.9998477, 1, 1, 0.034899496, 0, 0, 0.99939084)
 tracks/2/type = "rotation_3d"
 tracks/2/imported = false
 tracks/2/enabled = true
 tracks/2/path = NodePath("Rig/ShoulderR")
 tracks/2/interp = 1
 tracks/2/loop_wrap = true
-tracks/2/keys = PackedFloat32Array(0, 1, -0.0174524, 0, 0, 0.999848, 0.5, 1, 0.0348995, 0, 0, 0.999391, 1, 1, -0.0174524, 0, 0, 0.999848)
+tracks/2/keys = PackedFloat32Array(0, 1, -0.017452406, 0, 0, 0.9998477, 0.5, 1, 0.034899496, 0, 0, 0.99939084, 1, 1, -0.017452406, 0, 0, 0.9998477)
 
-[sub_resource type="Animation" id="Animation_6on4h"]
+[sub_resource type="Animation" id="Animation_jjcly"]
 length = 0.6
 loop_mode = 1
 tracks/0/type = "position_3d"
@@ -96,104 +96,106 @@ tracks/1/enabled = true
 tracks/1/path = NodePath("Rig/HipL")
 tracks/1/interp = 1
 tracks/1/loop_wrap = true
-tracks/1/keys = PackedFloat32Array(0, 1, 0.275637, 0, 0, 0.961262, 0.3, 1, -0.275637, 0, 0, 0.961262, 0.6, 1, 0.275637, 0, 0, 0.961262)
+tracks/1/keys = PackedFloat32Array(0, 1, 0.27563736, 0, 0, 0.9612617, 0.3, 1, -0.27563736, 0, 0, 0.9612617, 0.6, 1, 0.27563736, 0, 0, 0.9612617)
 tracks/2/type = "rotation_3d"
 tracks/2/imported = false
 tracks/2/enabled = true
 tracks/2/path = NodePath("Rig/HipR")
 tracks/2/interp = 1
 tracks/2/loop_wrap = true
-tracks/2/keys = PackedFloat32Array(0, 1, -0.275637, 0, 0, 0.961262, 0.3, 1, 0.275637, 0, 0, 0.961262, 0.6, 1, -0.275637, 0, 0, 0.961262)
+tracks/2/keys = PackedFloat32Array(0, 1, -0.27563736, 0, 0, 0.9612617, 0.3, 1, 0.27563736, 0, 0, 0.9612617, 0.6, 1, -0.27563736, 0, 0, 0.9612617)
 tracks/3/type = "rotation_3d"
 tracks/3/imported = false
 tracks/3/enabled = true
 tracks/3/path = NodePath("Rig/ShoulderL")
 tracks/3/interp = 1
 tracks/3/loop_wrap = true
-tracks/3/keys = PackedFloat32Array(0, 1, -0.241922, 0, 0, 0.970296, 0.3, 1, 0.241922, 0, 0, 0.970296, 0.6, 1, -0.241922, 0, 0, 0.970296)
+tracks/3/keys = PackedFloat32Array(0, 1, -0.2419219, 0, 0, 0.9702957, 0.3, 1, 0.2419219, 0, 0, 0.9702957, 0.6, 1, -0.2419219, 0, 0, 0.9702957)
 tracks/4/type = "rotation_3d"
 tracks/4/imported = false
 tracks/4/enabled = true
 tracks/4/path = NodePath("Rig/ShoulderR")
 tracks/4/interp = 1
 tracks/4/loop_wrap = true
-tracks/4/keys = PackedFloat32Array(0, 1, 0.241922, 0, 0, 0.970296, 0.3, 1, -0.241922, 0, 0, 0.970296, 0.6, 1, 0.241922, 0, 0, 0.970296)
+tracks/4/keys = PackedFloat32Array(0, 1, 0.2419219, 0, 0, 0.9702957, 0.3, 1, -0.2419219, 0, 0, 0.9702957, 0.6, 1, 0.2419219, 0, 0, 0.9702957)
 
-[sub_resource type="AnimationLibrary" id="AnimationLibrary_u1n17"]
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_07td7"]
 _data = {
-"idle": SubResource("Animation_tnfxm"),
-"walk": SubResource("Animation_6on4h")
+&"idle": SubResource("Animation_hqsxw"),
+&"walk": SubResource("Animation_jjcly")
 }
 
-[node name="Bolt" type="Node3D"]
+[node name="Bolt" type="Node3D" unique_id=1860777940]
+metadata/anims = {
+"idle": "idle",
+"walk": "walk"
+}
 
-[node name="Rig" type="Node3D" parent="."]
+[node name="Rig" type="Node3D" parent="." unique_id=1440894389]
 
-[node name="Torso" type="MeshInstance3D" parent="Rig"]
+[node name="Torso" type="MeshInstance3D" parent="Rig" unique_id=1166088175]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 18, 0)
-material_override = SubResource("StandardMaterial3D_n81n2")
-mesh = SubResource("BoxMesh_toent")
+material_override = SubResource("StandardMaterial3D_ys1a5")
+mesh = SubResource("BoxMesh_yg6xm")
 
-[node name="Belt" type="MeshInstance3D" parent="Rig"]
+[node name="Belt" type="MeshInstance3D" parent="Rig" unique_id=1200419093]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 14.2, 0)
-material_override = SubResource("StandardMaterial3D_fpu6p")
-mesh = SubResource("BoxMesh_wfs4y")
+material_override = SubResource("StandardMaterial3D_csoc1")
+mesh = SubResource("BoxMesh_cfqsa")
 
-[node name="Head" type="MeshInstance3D" parent="Rig"]
+[node name="Head" type="MeshInstance3D" parent="Rig" unique_id=1669167329]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 28.5, 0)
-material_override = SubResource("StandardMaterial3D_mff2v")
-mesh = SubResource("BoxMesh_b8rvl")
+material_override = SubResource("StandardMaterial3D_vii48")
+mesh = SubResource("BoxMesh_lo3tt")
 
-[node name="EyeL" type="MeshInstance3D" parent="Rig"]
+[node name="EyeL" type="MeshInstance3D" parent="Rig" unique_id=1935578359]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 29, -4.5)
-material_override = SubResource("StandardMaterial3D_dyoo8")
-mesh = SubResource("BoxMesh_jc083")
+material_override = SubResource("StandardMaterial3D_3t5h2")
+mesh = SubResource("BoxMesh_je3n7")
 
-[node name="EyeR" type="MeshInstance3D" parent="Rig"]
+[node name="EyeR" type="MeshInstance3D" parent="Rig" unique_id=1120846248]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 29, -4.5)
-material_override = SubResource("StandardMaterial3D_dyoo8")
-mesh = SubResource("BoxMesh_fiq04")
+material_override = SubResource("StandardMaterial3D_3t5h2")
+mesh = SubResource("BoxMesh_qh4a7")
 
-[node name="ShoulderL" type="Node3D" parent="Rig"]
+[node name="ShoulderL" type="Node3D" parent="Rig" unique_id=1501592993]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 23, 0)
 
-[node name="Arm" type="MeshInstance3D" parent="Rig/ShoulderL"]
+[node name="Arm" type="MeshInstance3D" parent="Rig/ShoulderL" unique_id=292413248]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -6, 0)
-material_override = SubResource("StandardMaterial3D_mff2v")
-mesh = SubResource("BoxMesh_p32al")
+material_override = SubResource("StandardMaterial3D_vii48")
+mesh = SubResource("BoxMesh_1benl")
 
-[node name="ShoulderR" type="Node3D" parent="Rig"]
+[node name="ShoulderR" type="Node3D" parent="Rig" unique_id=1734586764]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 23, 0)
 
-[node name="Arm" type="MeshInstance3D" parent="Rig/ShoulderR"]
+[node name="Arm" type="MeshInstance3D" parent="Rig/ShoulderR" unique_id=373189607]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -6, 0)
-material_override = SubResource("StandardMaterial3D_mff2v")
-mesh = SubResource("BoxMesh_qrau5")
+material_override = SubResource("StandardMaterial3D_vii48")
+mesh = SubResource("BoxMesh_ecna0")
 
-[node name="HipL" type="Node3D" parent="Rig"]
+[node name="HipL" type="Node3D" parent="Rig" unique_id=1386848497]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 12, 0)
 
-[node name="Leg" type="MeshInstance3D" parent="Rig/HipL"]
+[node name="Leg" type="MeshInstance3D" parent="Rig/HipL" unique_id=982063654]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -6, 0)
-material_override = SubResource("StandardMaterial3D_n81n2")
-mesh = SubResource("BoxMesh_2totv")
+material_override = SubResource("StandardMaterial3D_ys1a5")
+mesh = SubResource("BoxMesh_pbhn4")
 
-[node name="HipR" type="Node3D" parent="Rig"]
+[node name="HipR" type="Node3D" parent="Rig" unique_id=1633430098]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 12, 0)
 
-[node name="Leg" type="MeshInstance3D" parent="Rig/HipR"]
+[node name="Leg" type="MeshInstance3D" parent="Rig/HipR" unique_id=936270425]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -6, 0)
-material_override = SubResource("StandardMaterial3D_n81n2")
-mesh = SubResource("BoxMesh_hgdj5")
+material_override = SubResource("StandardMaterial3D_ys1a5")
+mesh = SubResource("BoxMesh_iva3b")
 
-[node name="Shadow" type="MeshInstance3D" parent="."]
+[node name="Shadow" type="MeshInstance3D" parent="." unique_id=161004900]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
-material_override = SubResource("StandardMaterial3D_l4ceq")
+material_override = SubResource("StandardMaterial3D_1pigb")
 cast_shadow = 0
-mesh = SubResource("PlaneMesh_tm5ih")
+mesh = SubResource("PlaneMesh_gsfds")
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
-libraries = {
-"": SubResource("AnimationLibrary_u1n17")
-}
-autoplay = "idle"
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=2072264035]
+libraries/ = SubResource("AnimationLibrary_07td7")
+autoplay = &"idle"

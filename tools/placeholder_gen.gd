@@ -17,6 +17,10 @@ class_name PlaceholderGen
 ## that way: if you need a rendered thumbnail, do it in a separate dev tool, not
 ## here.
 ##
+## Real art: paths listed in `tools/art_manifest.gd` get a thin wrapper around
+## the vendored model instead of a placeholder (`_build_override`), with the
+## same node names and an `anims` role map, so game code can't tell them apart.
+##
 ## It runs both from the editor (via `tools/gen_placeholders.gd`) and
 ## one-command headless (via `tools/gen_headless.gd`). It is idempotent:
 ## re-running overwrites every output. Replace the files with real art later —
@@ -43,10 +47,13 @@ static func generate_all() -> void:
 	_ensure_dirs()
 	print("[gen] generating character models + portraits...")
 	for def in Roster.all():
-		_build_character(def)
-		_build_portrait(def)
+		if not _build_override(def.model_path()):
+			_build_character(def)
+		if not ArtManifest.keeps(def.portrait_path()):
+			_build_portrait(def)
 	print("[gen] generating enemy, gem, props...")
-	_build_enemy()
+	if not _build_override(ENEMY_DIR + "blob.tscn"):
+		_build_enemy()
 	_build_gem()
 	_build_tree()
 	_build_rock()
@@ -131,6 +138,38 @@ static func _save_scene(root: Node, path: String) -> void:
 	if err != OK:
 		push_error("[gen] save failed for %s (%d)" % [path, err])
 	root.free()
+
+
+# ---------------------------------------------------------------------------
+# Real art (vendored models listed in ArtManifest.MODELS)
+# ---------------------------------------------------------------------------
+
+## Build the wrapper scene for `path` if the manifest maps it to a vendored
+## model: Root (with the `anims` role map) > Model (the instanced model, fitted)
+## + Shadow. Returns false when `path` has no real art (build the placeholder).
+static func _build_override(path: String) -> bool:
+	var spec := ArtManifest.model(path)
+	if spec.is_empty():
+		return false
+	var src: PackedScene = load(spec.source)
+	if src == null:
+		push_error("[gen] real art missing for %s: %s" % [path, spec.source])
+		return false
+	var root := Node3D.new()
+	root.name = path.get_file().get_basename().capitalize()
+	var model: Node3D = src.instantiate()
+	model.name = "Model"
+	var box := ArtFit.aabb_of(model)
+	model.transform = ArtFit.ground_transform(
+		box, ArtFit.scale_for(box, "height", spec.height), deg_to_rad(spec.yaw_deg), false)
+	_add(model, root, root)
+	var shadow := _contact_shadow(spec.shadow)
+	shadow.name = "Shadow"
+	_add(shadow, root, root)
+	root.set_meta("anims", spec.get("anims", {}))
+	_save_scene(root, path)
+	print("[gen]   real art: %s <- %s" % [path, spec.source])
+	return true
 
 
 # ---------------------------------------------------------------------------
@@ -281,6 +320,7 @@ static func _build_character(def: CharacterDef) -> void:
 	_rotx_track(walk, "Rig/ShoulderR", [0.0, 0.3, 0.6], [28, -28, 28])
 
 	_make_anim_player(root, root, {"idle": idle, "walk": walk}, "idle")
+	root.set_meta("anims", {"idle": "idle", "walk": "walk"})
 
 	_save_scene(root, def.model_path())
 
@@ -368,6 +408,7 @@ static func _build_enemy() -> void:
 	_pos_track(waddle, "Body", [0.0, 0.35, 0.7],
 		[Vector3(0, 8, 0), Vector3(0, 9.5, 0), Vector3(0, 8, 0)])
 	_make_anim_player(root, root, {"waddle": waddle}, "waddle")
+	root.set_meta("anims", {"idle": "waddle", "walk": "waddle"})
 
 	_save_scene(root, ENEMY_DIR + "blob.tscn")
 

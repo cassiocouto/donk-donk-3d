@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Real art pipeline**: vendored CC0 models in `assets/vendor/` (KayKit by
+  Kay Lousberg, Quaternius) with licences and per-file sources,
+  `tools/fetch_art.sh` to re-download them, and `tools/art_manifest.gd`
+  mapping each stable asset path to its model. The generator wraps vendored
+  models at the same paths the placeholders used.
+- **Donk and Pixie on real rigged models** (KayKit Barbarian and Mage) and the
+  blob enemy on Quaternius' Green Blob — all animated.
+- Animations are played by **role** (`idle`, `walk`, `attack`, `hit`, `die`)
+  through `ModelAnim`; heroes swing when standing still, flinch when hurt and
+  fall when they die; enemies flinch when struck.
+- `tests/smoke_art`: every stable asset path loads and every role maps to a
+  real clip; no orphan vendored files; every pack ships its licence.
+
+### Changed
+- Credits list the art packs (CREDITS.md and the in-game screen).
+
 ## [0.3.0] - 2026-11-30
 
 Packaging: the game now remembers you, explains itself and talks to you in

@@ -18,6 +18,8 @@ const PLAYER_ATTACK_RANGE := 220.0
 const PLAYER_PIERCE := 0
 const PLAYER_HURT_IFRAMES := 0.6
 const PLAYER_XP_TO_LEVEL := 5
+## Playback speed of the hero's attack swing (only when standing still).
+const PLAYER_ATTACK_ANIM_SPEED := 1.6
 const PLAYER_MULTISHOT_SPREAD := 16.0  # degrees between fanned shots
 const PROJECTILE_KNOCKBACK := 90.0
 
@@ -57,6 +59,10 @@ const DAMAGE_NUMBER_RISE := 22.0   # world units risen over that time
 const DAMAGE_NUMBER_MAX := 40      # alive at once; extra hits skip the number
 ## Enemy hit-flash (white overlay) duration.
 const HIT_FLASH_TIME := 0.08
+## Enemy flinch clip speed (short, so the horde keeps walking).
+const ENEMY_HIT_ANIM_SPEED := 2.2
+## Enemies start their walk cycle at a random point up to this many seconds in.
+const ENEMY_ANIM_DESYNC := 1.0
 ## Hit-stop: the game runs at HITSTOP_TIME_SCALE for a few real seconds.
 const HITSTOP_TIME_SCALE := 0.05
 const HITSTOP_HURT := 0.06         # player struck

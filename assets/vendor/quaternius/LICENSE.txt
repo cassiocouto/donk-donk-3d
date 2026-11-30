@@ -1,0 +1,11 @@
+Quaternius (https://quaternius.com) — 3D models
+
+License: Creative Commons Zero, CC0 1.0 Universal
+https://creativecommons.org/publicdomain/zero/1.0/
+(https://quaternius.com/license.html — "free to use in personal, educational
+and commercial projects"; each model page on Poly Pizza is also marked
+"Public Domain (CC0)".)
+
+Crediting is not required; Donk Donk credits Quaternius anyway (CREDITS.md and
+the in-game Credits screen). Per-file sources: ../README.md and
+tools/fetch_art.sh.

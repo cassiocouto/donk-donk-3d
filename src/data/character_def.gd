@@ -21,10 +21,6 @@ class_name CharacterDef
 @export var accent: Color = Color.WHITE
 @export var outline: Color = Color("#1a1420")
 
-## Animation clip names on the generated model's AnimationPlayer.
-@export var idle_anim: String = "idle"
-@export var walk_anim: String = "walk"
-
 ## Locked characters appear dimmed in the grid and cannot be confirmed.
 @export var unlocked: bool = true
 ## For a locked character: reaching this stage in any run unlocks it for good

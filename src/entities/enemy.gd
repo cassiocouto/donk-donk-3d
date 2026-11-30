@@ -19,6 +19,7 @@ var _knockback: Vector3 = Vector3.ZERO
 var _contact_cd: float = 0.0
 var _dead: bool = false
 var _meshes: Array[MeshInstance3D] = []
+var _anim: ModelAnim
 var _flash_t: float = 0.0
 
 ## Shared white overlay for the hit-flash (one material for the whole horde).
@@ -44,6 +45,9 @@ func _ready() -> void:
 		var v: Node = visual.instantiate()
 		add_child(v)
 		_collect_meshes(v)
+		_anim = ModelAnim.new(v)
+		_anim.one_shot_finished.connect(func(_r: String) -> void: _anim.loop("walk"))
+		_anim.loop("walk", randf() * Tuning.ENEMY_ANIM_DESYNC)
 
 
 ## Every visible mesh of the model (not its blob shadow) — the hit-flash targets.
@@ -117,6 +121,8 @@ func take_damage(amount: float, knockback: Vector3 = Vector3.ZERO) -> void:
 	_knockback += knockback
 	_flash_t = Tuning.HIT_FLASH_TIME
 	_set_flash(true)
+	if _anim and _anim.current() == "walk":
+		_anim.once("hit", Tuning.ENEMY_HIT_ANIM_SPEED)
 	if game and game.has_method("spawn_damage_number"):
 		game.spawn_damage_number(global_position + Vector3(0, 24, 0), amount, carried)
 	if hp <= 0.0:

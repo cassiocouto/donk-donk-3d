@@ -31,7 +31,7 @@ var game: Node = null
 
 var _character: CharacterDef
 var _model_holder: Node3D
-var _anim: AnimationPlayer
+var _anim: ModelAnim
 var _attack_t: float = 0.0
 var _iframes: float = 0.0
 var _knockback: Vector3 = Vector3.ZERO
@@ -54,7 +54,9 @@ func _ready() -> void:
 	if model_scene:
 		var model := model_scene.instantiate()
 		_model_holder.add_child(model)
-		_anim = model.get_node_or_null("AnimationPlayer")
+		_anim = ModelAnim.new(model)
+		_anim.one_shot_finished.connect(_on_one_shot_finished)
+		_anim.loop("idle")
 
 	# Emit initial state so the HUD initialises.
 	hp_changed.emit(hp, max_hp)
@@ -111,8 +113,14 @@ func _set_walking(walking: bool) -> void:
 	if walking == _walking:
 		return
 	_walking = walking
-	if _anim:
-		_anim.play(_character.walk_anim if walking else _character.idle_anim)
+	if _anim and not _anim.current() in ["attack", "hit", "die"]:
+		_anim.loop("walk" if walking else "idle")
+
+
+## Back to idle/walk once an attack or hit clip ends (death holds its last pose).
+func _on_one_shot_finished(role: String) -> void:
+	if role != "die" and not _dead:
+		_anim.loop("walk" if _walking else "idle")
 
 
 func apply_knockback(force: Vector3) -> void:
@@ -132,6 +140,9 @@ func _handle_attack(delta: float) -> void:
 		return
 	_attack_t = attack_cooldown
 	_fire_at(target.global_position)
+	# Standing still: swing at the target (while running the legs keep going).
+	if _anim and not _walking and _anim.current() != "hit":
+		_anim.once("attack", Tuning.PLAYER_ATTACK_ANIM_SPEED)
 
 
 ## The closest enemy in range that a shot can actually reach (boulders block
@@ -184,6 +195,8 @@ func take_damage(amount: float) -> void:
 	hp = maxf(0.0, hp - amount)
 	_iframes = Tuning.PLAYER_HURT_IFRAMES
 	hp_changed.emit(hp, max_hp)
+	if _anim and hp > 0.0:
+		_anim.once("hit")
 	if game and game.has_method("on_player_hurt"):
 		game.on_player_hurt()
 	if hp <= 0.0:
@@ -199,6 +212,8 @@ func _die() -> void:
 	if _dead:
 		return
 	_dead = true
+	if _anim:
+		_anim.once("die")
 	died.emit()
 
 
