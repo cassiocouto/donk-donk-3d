@@ -5,9 +5,11 @@ class_name StageDirector
 ## feeds the HUD the gate's status, and runs the stage transition when the door
 ## closes. The play scene stays the hub entities talk to and delegates here.
 ##
-## Stage transition (door closed): bump `RunState.stage`, stash the captured
-## enemies in `RunState.carried_enemies`, clear the old stage's entities (gems
-## left on the floor are lost), load a DIFFERENT map variant from the stage's
+## Stage transition (door closed): the sim pauses, the door slams, the gems
+## left on the floor fly into the player, and a stage-clear summary opens. On
+## continue: bump `RunState.stage`, stash the captured enemies in
+## `RunState.carried_enemies`, clear the old stage's entities, load a DIFFERENT
+## map variant from the stage's
 ## density tier (denser boulders every stage) tinted with its palette, put the
 ## player on
 ## its start cell, and re-spawn the followers around them. The Player node
@@ -26,9 +28,14 @@ var variant: int = -1
 var flow: FlowField
 var gate: Gate
 
+## The stage-clear summary while it's open (between door close and next stage).
+var summary: StageSummary
+
 var _terrain_node: Node3D
 var _flow_t: float = 0.0
 var _transitioning: bool = false
+var _stage_start_time: float = 0.0
+var _stage_start_kills: int = 0
 
 
 ## Load map variant `idx` as the current stage (replacing any previous one).
@@ -55,6 +62,8 @@ func load_stage(idx: int) -> void:
 	var sp := start_position()
 	player.global_position = sp
 	refresh_flow(true)
+	_stage_start_time = RunState.run_time
+	_stage_start_kills = game.get_kills() if game.has_method("get_kills") else 0
 	if hud:
 		hud.set_stage(RunState.stage)
 	stage_started.emit(RunState.stage)
@@ -119,11 +128,36 @@ func interact() -> bool:
 
 func _on_gate_closed(carried: Array) -> void:
 	_transitioning = true
-	# Defer: we're inside an input callback, and the swap frees nodes.
-	call_deferred("_advance_stage", carried)
+	game.begin_stage_exit()
+	var stats := {
+		"stage": RunState.stage,
+		"time": RunState.run_time - _stage_start_time,
+		"kills": game.get_kills() - _stage_start_kills,
+		"followers": carried.size(),
+		"gems": game.vacuum_gems(),
+	}
+	if hud:
+		hud.flash_white()
+		hud.set_gate_status(gate.state, gate.charge, false)  # clear the prompt + bar
+		hud.set_gate_pointer(false, 0.0)
+	game.spawn_fx(FX.ring(gate.global_position + Vector3(0, 2, 0), Gate.STATE_COLORS[
+		Gate.State.READY], Tuning.GATE_RADIUS * 1.6, Tuning.GATE_DOOR_TIME))
+	get_tree().create_timer(Tuning.GATE_DOOR_TIME).timeout.connect(
+		_open_summary.bind(carried, stats))
 
 
-func _advance_stage(carried: Array) -> void:
+func _open_summary(carried: Array, stats: Dictionary) -> void:
+	summary = StageSummary.new()
+	summary.setup(stats)
+	# Deferred: we'd be inside the summary's input callback, and the swap
+	# frees nodes.
+	summary.continued.connect(_advance_stage.bind(carried, stats["gems"]),
+		CONNECT_DEFERRED)
+	game.add_child(summary)
+
+
+func _advance_stage(carried: Array, gem_xp: int = 0) -> void:
+	summary = null
 	RunState.stage += 1
 	RunState.carried_enemies = carried
 	game.clear_stage_entities()
@@ -131,6 +165,9 @@ func _advance_stage(carried: Array) -> void:
 	var followers := spawner.spawn_carried(RunState.carried_enemies, start_position())
 	RunState.carried_enemies = []
 	game.snap_camera()
+	get_tree().paused = false
+	if gem_xp > 0:
+		game.get_player().gain_xp(gem_xp)
 	if hud:
 		hud.fade_in()
 		hud.show_banner(Locale.t("stage.banner", {"n": RunState.stage}),

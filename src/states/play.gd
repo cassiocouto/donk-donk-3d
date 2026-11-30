@@ -308,6 +308,33 @@ func clear_stage_entities() -> void:
 			c.queue_free()
 
 
+## The door just closed: freeze the sim (and any slow motion) for the
+## stage-exit sequence. The director unpauses once the next stage is loaded.
+func begin_stage_exit() -> void:
+	_warp_gen += 1
+	Engine.time_scale = 1.0
+	get_tree().paused = true
+
+
+## Pull every gem left on the floor into the player (a short flight that plays
+## over the paused sim) and return their total XP — granted on arrival in the
+## next stage, so nothing is lost at the door.
+func vacuum_gems() -> int:
+	var total := 0
+	var to := _player.global_position + Vector3(0, 10, 0)
+	for g in _gems_root.get_children():
+		var gem := g as Gem
+		if gem == null or gem.is_queued_for_deletion():
+			continue
+		total += gem.value
+		gem.set_physics_process(false)
+		var tw := gem.create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		tw.tween_property(gem, "global_position", to, Tuning.GATE_DOOR_TIME * 0.6) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_callback(gem.queue_free)
+	return total
+
+
 func spawn_projectile(from: Vector3, dir: Vector3, stats: Dictionary) -> void:
 	var proj := Projectile.new()
 	proj.game = self

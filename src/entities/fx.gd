@@ -65,6 +65,7 @@ static func ring(pos: Vector3, color: Color, radius: float, time: float) -> FxRi
 	r.radius = radius
 	r.duration = time
 	r.position = pos
+	r.process_mode = Node.PROCESS_MODE_ALWAYS  # also plays over a paused sim (door)
 	return r
 
 

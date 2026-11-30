@@ -55,9 +55,10 @@ func _run() -> void:
 	get_tree().quit()
 
 
-## Two posed gameplay moments in the real play scene:
-##   03_play — mid-run, the horde flowing around a boulder cluster;
-##   05_gate — charging the gate (beam, ring, charge bar) with the horde closing in.
+## Posed gameplay moments in the real play scene:
+##   03_play        — mid-run, the horde flowing around a boulder cluster;
+##   05_gate        — charging the gate (beam, ring, charge bar), horde closing in;
+##   06_stage_clear — the door closed: the stage-clear summary.
 func _shoot_play() -> void:
 	var play: Node = load("res://src/states/play.tscn").instantiate()
 	add_child(play)
@@ -83,8 +84,8 @@ func _shoot_play() -> void:
 	# 05: inside the gate ring, 60% charged, the horde piling in.
 	play.clear_stage_entities()
 	var gate: Gate = play.get_gate()
-	# Gates sit far from the start, often near the map edge: put the camera on
-	# the map-centre side so it looks at the arena, not past the wall.
+	# Put the camera on the map-centre side of the gate so it looks across the
+	# arena rather than toward the nearest wall.
 	var inward := Vector3(-gate.global_position.x, 0, -gate.global_position.z).normalized()
 	play._camera_yaw = atan2(inward.x, inward.z)
 	player.global_position = gate.global_position + inward * 55.0
@@ -96,6 +97,18 @@ func _shoot_play() -> void:
 	for _i in 40:
 		await get_tree().physics_frame
 	await _shoot("05_gate")
+
+	# 06: finish the charge, close the door, wait for the summary.
+	gate.advance(Tuning.GATE_CHARGE_TIME)
+	play.spawn_gem(player.global_position + Vector3(40, 0, 20))
+	gate.interact()
+	for _i in 240:
+		await get_tree().process_frame
+		var s: StageSummary = play.director.summary
+		if s and s.accepts_input():
+			break
+	await _shoot("06_stage_clear")
+	get_tree().paused = false
 
 	play.queue_free()
 	await get_tree().process_frame

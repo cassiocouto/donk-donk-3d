@@ -119,7 +119,20 @@ func _close() -> void:
 		if contains(enemy.global_position):
 			carried.append({"hp": enemy.hp, "speed": enemy.speed})
 	_set_state(State.CLOSED)
+	_slam_door()
 	closed.emit(carried)
+
+
+## The door drops shut with a bounce. Runs while the sim is paused (the stage
+## director pauses it as soon as `closed` fires).
+func _slam_door() -> void:
+	var door := _visual.get_node_or_null("Door") as Node3D if _visual else null
+	if door == null:
+		return
+	door.scale = Vector3(1.0, 0.05, 1.0)
+	create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS).tween_property(
+		door, "scale", Vector3.ONE, Tuning.GATE_DOOR_TIME * 0.6) \
+		.set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 
 
 func _set_state(s: int) -> void:

@@ -68,3 +68,9 @@ gate.close,Close the door behind you    [A / F],Feche a porta atrás de você   
 stage.banner,Stage {n},Fase {n}
 stage.carried,Followed you through the gate: {n},Seguiram você pelo portão: {n}
 gameover.stage,Stage reached,Fase alcançada
+summary.title,Stage {n} cleared,Fase {n} concluída
+summary.time,Time on this stage,Tempo nesta fase
+summary.kills,Enemies slain,Inimigos abatidos
+summary.followers,Followers through the door,Seguidores pela porta
+summary.gems,Gems vacuumed at the door,Gemas aspiradas na porta
+summary.continue,Continue    [A / Enter],Continuar    [A / Enter]

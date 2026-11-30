@@ -66,7 +66,6 @@ const SHAKE_MAX_OFFSET := 9.0
 const SHAKE_DECAY := 2.2
 const SHAKE_HURT := 0.45
 const SHAKE_HEAVY_KILL := 0.3
-const SHAKE_GATE_CLOSE := 0.7
 ## Level-up beat: slow motion while the level pops, then the upgrade overlay.
 const LEVELUP_BEAT_TIME := 0.45    # real seconds
 const LEVELUP_SLOWMO := 0.3
@@ -118,6 +117,8 @@ const GATE_CARRY_RING_MAX := 240.0
 const GATE_POINTER_HIDE_DIST := 280.0
 
 # --- Stages ----------------------------------------------------------------
+const GATE_DOOR_TIME := 0.9     # door slam + gem vacuum before the summary (sim paused)
+const STAGE_SUMMARY_INPUT_DELAY := 0.4  # summary ignores input this long (no mash-skip)
 const STAGE_BANNER_TIME := 2.5  # seconds the "Stage N" banner stays up
 const STAGE_FADE_TIME := 0.6    # fade-in from black after the door closes
 ## Per-stage ground tint (multiplies the terrain's vertex colours and the

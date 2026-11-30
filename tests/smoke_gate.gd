@@ -8,7 +8,9 @@ extends Node
 ## (with bonus HP) while level, upgrades and HP are kept. The new stage is a
 ## different map, the run clock (RunState.run_time) keeps counting, the spawner
 ## ramp reads that total time and never drops enemies on boulders, and a
-## second gate works the same way. Run:
+## second gate works the same way. Closing pauses the sim, vacuums the gems on
+## the floor (their XP is granted in the next stage) and opens a stage-clear
+## summary that the interact button dismisses. Run:
 ##   godot --headless res://tests/smoke_gate.tscn
 ##
 ## Prints "GATE PASS" / "GATE FAIL" and sets the exit code.
@@ -45,6 +47,17 @@ func _interact() -> void:
 	up.pressed = false
 	Input.parse_input_event(up)
 	await _frames(2)
+
+
+## Wait (real frames, the sim is paused) until the stage-clear summary is up and
+## taking input. Returns it, or null after ~4 s.
+func _wait_summary(play: Node) -> StageSummary:
+	for _i in 240:
+		var s: StageSummary = play.director.summary
+		if s != null and is_instance_valid(s) and s.accepts_input():
+			return s
+		await get_tree().process_frame
+	return null
 
 
 func _place(n: Node3D, p: Vector3) -> void:
@@ -122,10 +135,29 @@ func _run() -> void:
 	player.damage = 77.0
 	player.hp = 63.0
 	var old_gate := gate
+	# Gems left on the floor are vacuumed at the door, not lost.
+	for k in 3:
+		play.spawn_gem(gp + Vector3(-60.0 - k * 10.0, 0, 40))
+	await _frames(1)
+	var xp_before := player.xp
 
+	await _interact()
+	_check("door close pauses the sim", get_tree().paused and RunState.stage == 1)
+	var summary := await _wait_summary(play)
+	_check("stage-clear summary opens", summary != null)
+	if summary:
+		_check("summary counts followers (%d)" % summary.stats["followers"],
+			summary.stats["followers"] == inside.size())
+		_check("summary counts vacuumed gems (%d)" % summary.stats["gems"],
+			summary.stats["gems"] == 3 * Tuning.GEM_VALUE)
+		_check("summary stage 1", summary.stats["stage"] == 1)
+	_check("gems gone from the floor", play._gems_root.get_children().all(
+		func(g): return g.is_queued_for_deletion()))
 	await _interact()
 	await _frames(3)
 
+	_check("sim resumed", not get_tree().paused)
+	_check("vacuumed gems granted as xp", player.xp == xp_before + 3 * Tuning.GEM_VALUE)
 	_check("stage advanced to 2", RunState.stage == 2)
 	_check("hud shows stage 2", play._hud._stage_label.text.ends_with(" 2"))
 	var t: TerrainData = play.get_terrain()
@@ -157,6 +189,8 @@ func _run() -> void:
 	# Stage 2 is a different map, and the run clock did not reset.
 	_check("new map variant (%d -> %d)" % [old_variant, play.director.variant],
 		play.director.variant != old_variant)
+	_check("stage 2 map from density tier %d" % Tuning.map_tier(2),
+		Maps.tier_of(play.director.variant) == Tuning.map_tier(2))
 	_check("run clock kept (%.1f)" % RunState.run_time, RunState.run_time >= 123.0)
 	await _frames(10)
 	_check("run clock keeps counting", RunState.run_time > 123.0)
@@ -188,6 +222,9 @@ func _run() -> void:
 	await _frames(2)
 	await _interact()
 	g2.advance(Tuning.GATE_CHARGE_TIME + 1.0)
+	await _interact()
+	var s2 := await _wait_summary(play)
+	_check("second summary opens", s2 != null and s2.stats["stage"] == 2)
 	await _interact()
 	await _frames(3)
 	_check("second gate -> stage 3", RunState.stage == 3 and play.get_gate() != g2)

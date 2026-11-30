@@ -28,6 +28,7 @@ var _banner: Label
 var _banner_sub: Label
 var _banner_t: float = 0.0
 var _fade: ColorRect
+var _flash: ColorRect
 
 
 func _ready() -> void:
@@ -164,6 +165,13 @@ func _build() -> void:
 	_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_vignette)
 
+	# --- White flash (door slam) ---
+	_flash = ColorRect.new()
+	_flash.color = Color(1, 1, 1, 0.0)
+	_flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_flash)
+
 	# --- Stage-swap fade (on top of everything) ---
 	_fade = ColorRect.new()
 	_fade.color = Color(0.058824, 0.05098, 0.078431, 0.0)
@@ -233,10 +241,17 @@ func show_banner(title: String, subtitle: String = "") -> void:
 	_banner_t = Tuning.STAGE_BANNER_TIME
 
 
+## A white flash that fades out (plays over a paused sim).
+func flash_white() -> void:
+	_flash.color.a = 0.75
+	create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS).tween_property(
+		_flash, "color:a", 0.0, 0.4)
+
+
 ## Cut to black and fade back in (masks the stage swap).
 func fade_in() -> void:
 	_fade.color.a = 1.0
-	var tw := create_tween()
+	var tw := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tw.tween_property(_fade, "color:a", 0.0, Tuning.STAGE_FADE_TIME)
 
 
