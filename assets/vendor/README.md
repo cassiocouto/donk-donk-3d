@@ -34,7 +34,6 @@ Licence: `quaternius/LICENSE.txt`.
 | `quaternius/rocks/rock_e.glb` | Rock | <https://poly.pizza/m/R2UjZAX3By> |
 | `quaternius/trees/pine_a.glb` | Pine | <https://poly.pizza/m/igSu0cPoBz> |
 | `quaternius/trees/pine_b.glb` | Pine | <https://poly.pizza/m/79gmlLnweB> |
-| `quaternius/dressing/grass_a.glb` | Grass | <https://poly.pizza/m/Db4UVcNWnF> |
 | `quaternius/dressing/fern.glb` | Fern | <https://poly.pizza/m/jqcanvH7D6> |
 | `quaternius/dressing/grass_wispy.glb` | Grass Wispy | <https://poly.pizza/m/Msr9zx66VU> |
 | `quaternius/dressing/clover.glb` | Clover | <https://poly.pizza/m/IQ9NVyVpUw> |
@@ -42,5 +41,4 @@ Licence: `quaternius/LICENSE.txt`.
 | `quaternius/dressing/mushroom.glb` | Mushroom | <https://poly.pizza/m/db1tjMhmiA> |
 | `quaternius/dressing/bush.glb` | Bush | <https://poly.pizza/m/ooG6CkLyE8> |
 | `quaternius/ruins/arch.glb` | Arch | <https://poly.pizza/m/QwWdOcNIMh> |
-| `quaternius/ruins/column_broken.glb` | Column Round | <https://poly.pizza/m/n8ZvVFcJhl> |
 | `quaternius/monsters/green_blob.glb` | Green Blob | <https://poly.pizza/m/y4kJh8EeYS> |

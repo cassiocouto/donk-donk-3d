@@ -1,34 +1,8 @@
 [gd_scene format=3]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_13u2t"]
-albedo_color = Color(0.2901961, 0.26666668, 0.34509805, 1)
-metallic_specular = 0.15
-roughness = 0.9
-
-[sub_resource type="BoxMesh" id="BoxMesh_sv7v3"]
-size = Vector3(10, 64, 10)
+[ext_resource type="PackedScene" path="res://assets/vendor/quaternius/ruins/arch.glb" id="1_sv7v3"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gxvw4"]
-albedo_color = Color(0.41568628, 0.8156863, 1, 1)
-metallic_specular = 0.15
-roughness = 0.9
-emission_enabled = true
-emission = Color(0.41568628, 0.8156863, 1, 1)
-emission_energy_multiplier = 1.4
-
-[sub_resource type="BoxMesh" id="BoxMesh_tsnui"]
-size = Vector3(10.6, 6, 10.6)
-
-[sub_resource type="BoxMesh" id="BoxMesh_vt8ke"]
-size = Vector3(10, 64, 10)
-
-[sub_resource type="BoxMesh" id="BoxMesh_cxtdq"]
-size = Vector3(10.6, 6, 10.6)
-
-[sub_resource type="BoxMesh" id="BoxMesh_jlcnr"]
-size = Vector3(66, 10, 14)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7xhs4"]
 albedo_color = Color(0.3764706, 1, 0.5647059, 1)
 metallic_specular = 0.15
 roughness = 0.9
@@ -36,71 +10,49 @@ emission_enabled = true
 emission = Color(0.3764706, 1, 0.5647059, 1)
 emission_energy_multiplier = 2.2
 
-[sub_resource type="BoxMesh" id="BoxMesh_rfqqn"]
+[sub_resource type="BoxMesh" id="BoxMesh_tsnui"]
 size = Vector3(42, 58, 1.5)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hn6ti"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vt8ke"]
 albedo_color = Color(0.17254902, 0.14901961, 0.21960784, 1)
 metallic_specular = 0.15
 roughness = 0.9
 
-[sub_resource type="BoxMesh" id="BoxMesh_ctna6"]
+[sub_resource type="BoxMesh" id="BoxMesh_cxtdq"]
 size = Vector3(42, 60, 6)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lkn2x"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jlcnr"]
 transparency = 1
 shading_mode = 0
 albedo_color = Color(0.42, 0.82, 1, 0.7)
 
-[sub_resource type="TorusMesh" id="TorusMesh_ie0er"]
+[sub_resource type="TorusMesh" id="TorusMesh_7xhs4"]
 inner_radius = 96.0
 outer_radius = 100.0
 rings = 48
 ring_segments = 4
 
-[node name="Gate" type="Node3D" unique_id=1543630708]
+[node name="Gate" type="Node3D" unique_id=233944146]
 
-[node name="Frame" type="Node3D" parent="." unique_id=773363638]
+[node name="Frame" type="Node3D" parent="." unique_id=1616191997]
 
-[node name="PillarL" type="MeshInstance3D" parent="Frame" unique_id=1985853091]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 32, 0)
-material_override = SubResource("StandardMaterial3D_13u2t")
-mesh = SubResource("BoxMesh_sv7v3")
+[node name="Arch" type="Node3D" parent="Frame" unique_id=555313745 instance=ExtResource("1_sv7v3")]
+transform = Transform3D(19.491463, 0, 0, 0, 19.491463, 0, 0, 0, 19.491463, 0, 0.00042938872, -0.5246624)
 
-[node name="RuneL" type="MeshInstance3D" parent="Frame" unique_id=1279803494]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 44, 0)
+[node name="Portal" type="MeshInstance3D" parent="." unique_id=1929162358]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 30, 0)
+visible = false
 material_override = SubResource("StandardMaterial3D_gxvw4")
 mesh = SubResource("BoxMesh_tsnui")
 
-[node name="PillarR" type="MeshInstance3D" parent="Frame" unique_id=1991809441]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 32, 0)
-material_override = SubResource("StandardMaterial3D_13u2t")
-mesh = SubResource("BoxMesh_vt8ke")
-
-[node name="RuneR" type="MeshInstance3D" parent="Frame" unique_id=456004696]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 44, 0)
-material_override = SubResource("StandardMaterial3D_gxvw4")
-mesh = SubResource("BoxMesh_cxtdq")
-
-[node name="Lintel" type="MeshInstance3D" parent="Frame" unique_id=67178825]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 68, 0)
-material_override = SubResource("StandardMaterial3D_13u2t")
-mesh = SubResource("BoxMesh_jlcnr")
-
-[node name="Portal" type="MeshInstance3D" parent="." unique_id=1467379694]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 30, 0)
-visible = false
-material_override = SubResource("StandardMaterial3D_7xhs4")
-mesh = SubResource("BoxMesh_rfqqn")
-
-[node name="Door" type="MeshInstance3D" parent="." unique_id=898660641]
+[node name="Door" type="MeshInstance3D" parent="." unique_id=805003094]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 31, 0)
 visible = false
-material_override = SubResource("StandardMaterial3D_hn6ti")
-mesh = SubResource("BoxMesh_ctna6")
+material_override = SubResource("StandardMaterial3D_vt8ke")
+mesh = SubResource("BoxMesh_cxtdq")
 
-[node name="Ring" type="MeshInstance3D" parent="." unique_id=539365256]
+[node name="Ring" type="MeshInstance3D" parent="." unique_id=1185592217]
 transform = Transform3D(1, 0, 0, 0, 0.25, 0, 0, 0, 1, 0, 1, 0)
-material_override = SubResource("StandardMaterial3D_lkn2x")
+material_override = SubResource("StandardMaterial3D_jlcnr")
 cast_shadow = 0
-mesh = SubResource("TorusMesh_ie0er")
+mesh = SubResource("TorusMesh_7xhs4")

@@ -32,10 +32,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **One complete scenario — the forest**: a stylised ground shader (grass
   patches, bare dirt, rock on steep faces), real rocks and pines as the
   obstacles on blocked cells, a **closed border** (an apron of ground past the
-  edge and three rings of forest, so the camera never shows the void), grass,
-  ferns, clover, flowers and mushrooms that sway in the wind, a bright
+  edge and three rings of forest, so the camera never shows the void), wispy
+  grass, ferns, clover, flowers and mushrooms that sway in the wind, a bright
   afternoon sky with a warm sun and light haze, and pollen/leaves drifting
   around the player.
+- **The gate is a ruined stone arch** (Quaternius) — same Frame / Portal /
+  Door / Ring nodes, so the charge, door and beam work as before.
 - `tests/smoke_art`: every stable asset path loads and every role maps to a
   real clip; no orphan vendored files; every pack ships its licence.
 

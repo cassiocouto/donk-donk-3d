@@ -61,7 +61,9 @@ func _run() -> void:
 		w.free()
 
 	# 4) Map art: every vendored source the generators bake in has a mesh.
-	var sources: Array = [ArtManifest.GATE_FRAME.source, ArtManifest.GATE_RUINS.source]
+	var sources: Array = [ArtManifest.GATE_FRAME.source]
+	if not ArtManifest.GATE_RUINS.is_empty():
+		sources.append(ArtManifest.GATE_RUINS.source)
 	for list in [ArtManifest.OBSTACLES, ArtManifest.BORDER, ArtManifest.DRESSING]:
 		for e in list:
 			sources.append(e.source)

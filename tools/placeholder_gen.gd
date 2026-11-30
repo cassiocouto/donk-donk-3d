@@ -613,19 +613,8 @@ static func _build_gate() -> void:
 	var frame := Node3D.new()
 	frame.name = "Frame"
 	_add(frame, root, root)
-	for side in [-1.0, 1.0]:
-		var pillar := _box(Vector3(10, 64, 10), stone)
-		pillar.name = "Pillar%s" % ("L" if side < 0 else "R")
-		pillar.position = Vector3(side * 26.0, 32.0, 0)
-		_add(pillar, frame, root)
-		var glyph := _box(Vector3(10.6, 6, 10.6), rune)
-		glyph.name = "Rune%s" % ("L" if side < 0 else "R")
-		glyph.position = Vector3(side * 26.0, 44.0, 0)
-		_add(glyph, frame, root)
-	var lintel := _box(Vector3(66, 10, 14), stone)
-	lintel.name = "Lintel"
-	lintel.position = Vector3(0, 68.0, 0)
-	_add(lintel, frame, root)
+	if not _gate_frame_from_art(frame, root):
+		_gate_frame_placeholder(frame, root, stone, rune)
 
 	var portal := _box(Vector3(42, 58, 1.5), _mat(Color("#60ff90"), 2.2, Color("#60ff90")))
 	portal.name = "Portal"
@@ -658,6 +647,53 @@ static func _build_gate() -> void:
 	_add(ring, root, root)
 
 	_save_scene(root, PROPS_DIR + "gate.tscn")
+
+
+## The arch from `ArtManifest.GATE_FRAME` as the gate's Frame (its opening
+## faces +-Z like the placeholder's), plus broken columns around the ring
+## (`ArtManifest.GATE_RUINS`). False when the manifest has no gate art.
+static func _gate_frame_from_art(frame: Node3D, root: Node3D) -> bool:
+	var spec: Dictionary = ArtManifest.GATE_FRAME
+	if spec.is_empty() or not ResourceLoader.exists(spec.source):
+		return false
+	var arch: Node3D = (load(spec.source) as PackedScene).instantiate()
+	arch.name = "Arch"
+	var box := ArtFit.aabb_of(arch)
+	arch.transform = ArtFit.ground_transform(box, ArtFit.scale_for(box, "foot", spec.width), 0.0)
+	_add(arch, frame, root)
+	var ruins: Dictionary = ArtManifest.GATE_RUINS
+	if ruins.is_empty():
+		return true
+	var src: PackedScene = load(ruins.source)
+	for i in int(ruins.count):
+		var col: Node3D = src.instantiate()
+		col.name = "Ruin%d" % i
+		var cb := ArtFit.aabb_of(col)
+		var a := TAU * (i + 0.5) / float(ruins.count)
+		var xf := ArtFit.ground_transform(cb, ArtFit.scale_for(cb, "height", ruins.height), a * 1.7)
+		xf.origin += Vector3(cos(a), 0, sin(a)) * Tuning.GATE_RADIUS * 1.18 + Vector3(0, -2, 0)
+		col.transform = xf
+		_add(col, frame, root)
+	return true
+
+
+## The generated frame: two stone pillars with glowing runes and a lintel.
+static func _gate_frame_placeholder(
+	frame: Node3D, root: Node3D, stone: Material, rune: Material
+) -> void:
+	for side in [-1.0, 1.0]:
+		var pillar := _box(Vector3(10, 64, 10), stone)
+		pillar.name = "Pillar%s" % ("L" if side < 0 else "R")
+		pillar.position = Vector3(side * 26.0, 32.0, 0)
+		_add(pillar, frame, root)
+		var glyph := _box(Vector3(10.6, 6, 10.6), rune)
+		glyph.name = "Rune%s" % ("L" if side < 0 else "R")
+		glyph.position = Vector3(side * 26.0, 44.0, 0)
+		_add(glyph, frame, root)
+	var lintel := _box(Vector3(66, 10, 14), stone)
+	lintel.name = "Lintel"
+	lintel.position = Vector3(0, 68.0, 0)
+	_add(lintel, frame, root)
 
 
 ## Light beam marking the gate from afar: a tall translucent, unshaded,
