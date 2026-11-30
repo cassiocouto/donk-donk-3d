@@ -124,6 +124,9 @@ const GATE_POINTER_HIDE_DIST := 280.0
 
 # --- Stages ----------------------------------------------------------------
 const TOAST_TIME := 3.5         # seconds an unlock toast stays on the HUD
+## First-run tutorial: seconds a tip stays up, and when "find the gate" shows.
+const TUTORIAL_TIP_TIME := 7.0
+const TUTORIAL_FIND_GATE_DELAY := 10.0
 ## Reaching this stage in any run unlocks Frost for good.
 const FROST_UNLOCK_STAGE := 3
 const GATE_DOOR_TIME := 0.9     # door slam + gem vacuum before the summary (sim paused)

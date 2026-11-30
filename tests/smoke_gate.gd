@@ -99,6 +99,9 @@ func _run() -> void:
 	_check("prompt offers activation", play._hud.gate_prompt_text() == Glyphs.t("gate.activate"))
 	await _interact()
 	_check("interact inside starts charging", gate.state == Gate.State.CHARGING)
+	await _frames(2)
+	_check("first run: tutorial explains the charge",
+		play.tutorial != null and play._hud.tip_text() == Glyphs.t("tut.charge"))
 	_check("spawn multiplied while charging",
 		is_equal_approx(play.spawner.multiplier(), Tuning.GATE_SPAWN_MULT))
 
@@ -118,6 +121,8 @@ func _run() -> void:
 	_check("charge advances inside (%.2f)" % gate.charge, absf(gate.charge - 0.5) < 0.01)
 	gate.advance(Tuning.GATE_CHARGE_TIME * 0.6)
 	_check("gate ready", gate.state == Gate.State.READY)
+	await _frames(2)
+	_check("tutorial explains closing the door", play._hud.tip_text() == Glyphs.t("tut.close"))
 	_check("spawn back to normal when ready", is_equal_approx(play.spawner.multiplier(), 1.0))
 
 	# Stage the horde: 3 inside the zone, 2 just outside. Freeze them in place.
@@ -161,6 +166,9 @@ func _run() -> void:
 	_check("sim resumed", not get_tree().paused)
 	_check("vacuumed gems granted as xp", player.xp == xp_before + 3 * Tuning.GEM_VALUE)
 	_check("stage advanced to 2", RunState.stage == 2)
+	await _frames(2)
+	_check("stage 2 finishes the tutorial (saved)", SaveState.tutorial_done
+		and not is_instance_valid(play.tutorial))
 	_check("hud shows stage 2", play._hud._stage_label.text.ends_with(" 2"))
 	var t: TerrainData = play.get_terrain()
 	var new_gate: Gate = play.get_gate()

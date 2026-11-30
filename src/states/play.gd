@@ -20,6 +20,8 @@ var _camera_yaw: float = 0.0
 
 var director: StageDirector
 var spawner: Spawner
+## First-run hints; null once the tutorial is done (see SaveState).
+var tutorial: Tutorial
 
 var _world: Node3D
 var _crowd: Crowd = Crowd.new()
@@ -73,6 +75,16 @@ func _ready() -> void:
 	add_child(spawner)
 	director.spawner = spawner
 	snap_camera()
+
+	if not SaveState.tutorial_done:
+		tutorial = Tutorial.new()
+		tutorial.name = "Tutorial"
+		tutorial.game = self
+		tutorial.hud = _hud
+		add_child(tutorial)
+
+	# Auto-pause when the controller drops out (focus loss: _notification).
+	Input.joy_connection_changed.connect(_on_joy_connection_changed)
 
 
 func _build_world() -> void:
@@ -544,6 +556,25 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("interact"):
 		if director.interact():
 			get_viewport().set_input_as_handled()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		auto_pause()
+
+
+func _on_joy_connection_changed(_device: int, connected: bool) -> void:
+	if not connected:
+		auto_pause()
+
+
+## Open the pause menu unless something already holds the game (an overlay,
+## the level-up beat, the stage exit, or death). Returns true if it paused.
+func auto_pause() -> bool:
+	if _dead or _overlay_open or _levelup_beat or get_tree().paused:
+		return false
+	_open_pause()
+	return true
 
 
 func _open_pause() -> void:

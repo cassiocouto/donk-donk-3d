@@ -31,6 +31,10 @@ var _fade: ColorRect
 var _flash: ColorRect
 var _toast: Label
 var _toast_t: float = 0.0
+var _tip_panel: PanelContainer
+var _tip_label: Label
+var _tip_key: String = ""
+var _tip_t: float = 0.0
 
 
 func _ready() -> void:
@@ -169,6 +173,27 @@ func _build() -> void:
 	_toast.visible = false
 	root.add_child(_toast)
 
+	# --- Tutorial tip (first run; top-centre panel) ---
+	_tip_panel = PanelContainer.new()
+	_tip_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_tip_panel.anchor_left = 0.5
+	_tip_panel.anchor_right = 0.5
+	_tip_panel.offset_top = 104
+	_tip_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_tip_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tip_bg := StyleBoxFlat.new()
+	tip_bg.bg_color = Color(0.1, 0.09, 0.13, 0.85)
+	tip_bg.border_color = UI.ACCENT
+	tip_bg.set_border_width_all(2)
+	tip_bg.set_corner_radius_all(6)
+	tip_bg.set_content_margin_all(12)
+	_tip_panel.add_theme_stylebox_override("panel", tip_bg)
+	_tip_label = UI.label("", 22, UI.TEXT)
+	_tip_panel.add_child(_tip_label)
+	_tip_panel.visible = false
+	root.add_child(_tip_panel)
+	Glyphs.device_changed.connect(func(_pad): _render_tip())
+
 	# --- Hurt vignette ---
 	_vignette = ColorRect.new()
 	_vignette.color = Color(0.8, 0.1, 0.1, 0.0)
@@ -195,6 +220,10 @@ func _process(delta: float) -> void:
 	if _hurt_t > 0.0:
 		_hurt_t = maxf(0.0, _hurt_t - delta)
 		_vignette.color.a = 0.45 * (_hurt_t / 0.4)
+	if _tip_t > 0.0:
+		_tip_t = maxf(0.0, _tip_t - delta)
+		_tip_panel.modulate.a = clampf(_tip_t / 0.5, 0.0, 1.0)
+		_tip_panel.visible = _tip_t > 0.0
 	if _toast_t > 0.0:
 		_toast_t = maxf(0.0, _toast_t - delta)
 		_toast.modulate.a = clampf(_toast_t / 0.5, 0.0, 1.0)
@@ -269,6 +298,29 @@ func show_toast(text: String) -> void:
 	_toast.visible = true
 	_toast.modulate.a = 1.0
 	_toast_t = Tuning.TOAST_TIME
+
+
+## A tutorial tip (translation key; prompts follow the active device).
+func show_tip(key: String) -> void:
+	_tip_key = key
+	_tip_t = Tuning.TUTORIAL_TIP_TIME
+	_tip_panel.modulate.a = 1.0
+	_tip_panel.visible = true
+	_render_tip()
+
+
+func hide_tip() -> void:
+	_tip_t = 0.0
+	_tip_panel.visible = false
+
+
+func _render_tip() -> void:
+	if _tip_key != "":
+		_tip_label.text = Glyphs.t(_tip_key)
+
+
+func tip_text() -> String:
+	return _tip_label.text if _tip_panel.visible else ""
 
 
 func toast_text() -> String:

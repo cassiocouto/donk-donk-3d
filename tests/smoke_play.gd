@@ -37,6 +37,8 @@ func _run() -> void:
 	var player: Player = play.get_player()
 	_check("player built", player != null)
 	_check("hud built", play._hud != null)
+	_check("first run starts the tutorial", play.tutorial != null
+		and play._hud.tip_text() == Glyphs.t("tut.move"))
 
 	# --- Spawner: force game time forward and spawn a batch ---
 	RunState.run_time = 30.0
@@ -188,6 +190,19 @@ func _run() -> void:
 			not is_instance_valid(shot) and is_equal_approx(hidden.hp, 1000.0))
 		hidden.queue_free()
 		play.spawner.enabled = true
+
+	# --- Auto-pause: losing focus opens the pause menu (once) ---
+	play._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	var pm: PauseMenu = null
+	for c in play.get_children():
+		if c is PauseMenu:
+			pm = c
+	_check("focus loss auto-pauses", pm != null and get_tree().paused)
+	_check("no second pause on top", not play.auto_pause())
+	if pm:
+		pm._resume()
+	await _frames(2)
+	_check("resumed after auto-pause", not get_tree().paused)
 
 	# --- Debug overlay: toggles on the dev action, which has a gamepad binding ---
 	var pad := false
