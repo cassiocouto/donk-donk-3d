@@ -139,6 +139,11 @@ func _run() -> void:
 		_check("sim resumed (not paused)", not get_tree().paused)
 
 	# --- Boulders block the player: walk into one and stay out of it ---
+	# No horde here: a hit's knockback would shove the player off the test cell.
+	play.spawner.enabled = false
+	for e in play._enemies_root.get_children():
+		e.queue_free()
+	await _frames(1)
 	var terrain: TerrainData = play.get_terrain()
 	var wall := _free_cell_left_of_boulder(terrain)
 	_check("found a boulder to walk into", wall.x >= 0)
@@ -159,7 +164,6 @@ func _run() -> void:
 	var sw := _boulder_between(terrain)
 	_check("found a boulder with free cells on both sides", sw[0].x >= 0)
 	if sw[0].x >= 0:
-		play.spawner.enabled = false
 		for e in play._enemies_root.get_children():
 			e.queue_free()
 		await _frames(1)
