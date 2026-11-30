@@ -12,7 +12,9 @@ CHANGELOG updated at every step.
       **victory screen** — not only death.
 - [x] **At least 2 fully finished playable characters**: real 3D model,
       distinct stats and a signature weapon — 0.4.0.
-- [ ] **At least 10 enemy types and 1 boss**, all on real models.
+- [ ] **At least 10 enemy types and 1 boss**, all on real models — the ten
+      shipped in 0.5.0; the boss (Quaternius' Mushroom King fits the
+      mushroom crew) is 0.7.0.
 - [x] **1 complete scenario** (biome): real terrain material, props, boulders,
       sky, lighting, fog, ambient particles and a closed map border — 0.4.0.
 - [x] **Real 3D models from open repositories** replace the placeholders that
@@ -144,33 +146,40 @@ need models, and Frost's stage-3 unlock only shows in debug builds until she's
 finished; terrain scenes grew to ~2 MB each (the apron) — an indexed ground
 mesh would shrink them.
 
-## 0.5.0 — The horde: 10 enemies + elites
+## 0.5.0 — The horde: 10 enemies + elites ✅ released 2026-11-30
 
 Every walker reuses the flow field; flyers and burrowers deliberately ignore
-it. Enemy unlocks are staged by run time / stage number in `Tuning`.
+it. Enemy unlocks are staged by stage number **and** run time in `Tuning`.
 
-- [ ] **`EnemyDef` data** (`src/data/enemies.gd`): stats, model path,
-      behaviour id, first stage it appears — the roster pattern, applied to
-      enemies (animation roles already come with the model, see 0.4.0). Pick
-      the 10 from Quaternius' *Ultimate Monsters* (blob, flying and big sets)
-      so they match the blob.
-- [ ] The 10 types:
-  1. **Blob** — the current basic walker.
-  2. **Runner** — fast, fragile, comes in packs.
-  3. **Brute** — slow tank, resists knockback.
-  4. **Spitter** — stops at range and lobs projectiles (blocked by boulders).
-  5. **Splitter** — splits into two small blobs on death.
-  6. **Bomber** — telegraphs and explodes next to the player.
-  7. **Charger** — winds up and dashes in a straight line (stops on rocks).
-  8. **Shaman** — keeps distance, heals or hastes nearby enemies.
-  9. **Bat** — flies over boulders (ignores the mask and flow field).
-  10. **Burrower** — travels underground, surfaces near the player.
-- [ ] **Elites**: modifier layer on any type (armoured, fast, explosive on
-      death) with a visual tint/aura and better drops.
-- [ ] Smoke check: every `EnemyDef` spawns, moves, takes damage and dies; the
-      spawner never places one on a boulder.
-- [ ] Performance check at `MAX_ENEMIES` with mixed types; add **object
-      pooling** if spawns or deaths hitch.
+- [x] **`EnemyDef` data** (`src/data/enemy_def.gd`, roster in
+      `src/data/enemies.gd`, numbers in `Tuning.ENEMY_TYPES`): multipliers,
+      XP, body radius, knockback resistance, first stage/time, weight, pack.
+      Animation roles come with the model. All ten are Quaternius *Ultimate
+      Monsters* (blob, big and flying rigs).
+- [x] The 10 types (model in brackets):
+  1. **Blob** [Green Blob] — the basic walker.
+  2. **Runner** [Ninja] — fast, fragile, packs of four.
+  3. **Brute** [Yeti] — slow tank, 85% knockback resistance.
+  4. **Spitter** [Cactoro] — plants at range with line of sight and lobs
+     globs; boulders block both.
+  5. **Splitter** [Pink Slime] — breaks into two splitlings.
+  6. **Bomber** [Mushnub Evolved] — stops beside you, blinks, explodes.
+  7. **Charger** [Dino] — winds up and dashes until a rock stops it.
+  8. **Shaman** [Wizard] — keeps its distance, heals nearby enemies (haste was
+     left out: one clear job reads better).
+  9. **Bat** [flying Demon] — flies over boulders, packs of three.
+  10. **Burrower** [Mushnub] — tunnels unseen and untouchable, surfaces near
+      you on a free spot.
+- [x] **Elites**: armoured / fast / explosive on any type — bigger, an additive
+      tint, 4x XP, heavy kill; chance grows per stage.
+- [x] Smoke check `tests/smoke_enemies`: every type spawns, moves, takes damage
+      and dies; each behaviour and modifier; the unlock table; no ground enemy
+      on a boulder.
+- [x] **Performance**: ~8 ms/frame of CPU at 220 mixed enemies (v0.4.0: 7.2 ms
+      with blobs). Spawning was the hitch — a rigged model costs 0.6–1.4 ms to
+      instance — so batches are **spread over frames** (`SPAWN_MAX_PER_FRAME`)
+      instead of pooling, which stays on the shelf until deaths show up in a
+      profile.
 
 ## 0.6.0 — Run content (reasons to explore)
 

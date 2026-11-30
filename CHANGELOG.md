@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-11-30
+
+The horde: ten enemy types with their own tricks, and elites.
+
 ### Added
 - **The horde: ten enemy types**, all on Quaternius *Ultimate Monsters*
   models: **blob**; **runner** (fast, fragile, in packs of four); **brute**
@@ -268,7 +272,8 @@ runs from a clean checkout with only Godot 4.3 installed.
 - No persistence: unlocks, settings and high scores are not saved yet.
 - Frost is permanently locked (content stub).
 
-[Unreleased]: https://github.com/cassiocouto/donk-donk-3d/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/cassiocouto/donk-donk-3d/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/cassiocouto/donk-donk-3d/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/cassiocouto/donk-donk-3d/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/cassiocouto/donk-donk-3d/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/cassiocouto/donk-donk-3d/compare/v0.1.0...v0.2.0

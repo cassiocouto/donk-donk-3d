@@ -687,7 +687,33 @@ logical transform.
 
 ### Enemy — [`enemy.gd`](../src/entities/enemy.gd)
 
-`extends Area3D`. Still a very cheap AI, but it now walks *around* boulders: it
+`extends Area3D`. Each enemy has a **`def`** ([`EnemyDef`](../src/data/enemy_def.gd)
+from the [`Enemies`](../src/data/enemies.gd) roster: multipliers on the time
+ramp, contact damage, XP, body radius, knockback resistance, spawn rules — the
+numbers in `Tuning.ENEMY_TYPES`) and its model comes from
+`assets/enemies/<id>.tscn`. `enemy.gd` is the base class **and** the plain
+walker (blob, runner, brute, splitter, splitling); the other behaviours are
+subclasses in [`src/entities/enemies/`](../src/entities/enemies) that override a
+few hooks — `_behave()` returns the velocity it wants this frame, while the base
+adds knockback and separation, moves, faces, animates and handles contact:
+
+| Type | Script | What it does |
+| --- | --- | --- |
+| blob, runner, brute, splitter | `enemy.gd` | Walks the flow field. Runners come in packs, brutes resist knockback, splitters break into two splitlings (`_on_death`) |
+| spitter | `enemy_spitter.gd` | In range **and** in sight: plants and fires an [`EnemyShot`](../src/entities/enemy_shot.gd) that rocks stop |
+| bat | `enemy_flyer.gd` | `uses_ground()` false: straight at you over boulders, no flow field |
+| charger | `enemy_charger.gd` | WALK → WINDUP → DASH (straight, ends on a rock) → RECOVER |
+| bomber | `enemy_bomber.gd` | Stops beside you, blinks, explodes (no gem) — unless killed first |
+| shaman | `enemy_shaman.gd` | Hangs back around `SHAMAN_KEEP_DIST`, pulses a heal over nearby enemies |
+| burrower | `enemy_burrower.gd` | Underground: out of the `"enemy"` group, not monitorable, no contact; surfaces on a free spot near you |
+
+**Elites** are a modifier, not a type: `make_elite()` before it enters the tree
+(armoured: HP and knockback resistance; fast: speed; explosive: a blast on
+death), plus a bigger model, an additive tint kept in `material_overlay` between
+hit-flashes, 4x XP and a "heavy" kill. `carry_state()` is what the gate keeps of
+a follower (type, HP, speed, modifier).
+
+Movement is still a very cheap AI that walks *around* boulders: it
 asks the hub for a direction (`steer_direction`) — straight at the player when
 close with line of sight, otherwise the shared flow field's next step (see
 [§9](#9-stages-the-gate-and-the-flow-field)) — adds a small separation push so
@@ -710,7 +736,7 @@ march in lockstep) and plays `hit` briefly when struck.
 Every hit also sets a shared white `material_overlay` on the model's meshes for
 `HIT_FLASH_TIME` (one material for the whole horde) and asks the hub for a
 floating damage number. A kill reports `register_kill(heavy)`: gate followers
-count as heavy (elites will too) and earn a hit-stop and a little shake.
+count as heavy, and so do elites; heavy kills earn a hit-stop and a little shake.
 
 ### Projectile — [`projectile.gd`](../src/entities/projectile.gd)
 
@@ -1128,8 +1154,17 @@ stage change:
 | `enemy_speed(t)` | `42 + min(34, 0.3t)` | Ramps, then **caps** |
 
 The speed cap is the important design decision: enemies max out at 76 units/sec
-against your base 115, so **you can always outrun them**. Difficulty comes from
-volume and from being surrounded, never from being unable to escape.
+against your base 105–128, so **you can almost always outrun them** (a fast
+elite runner is the deliberate exception). Difficulty comes from volume, mix
+and being surrounded, never from being unable to escape.
+
+**What spawns.** Each spawn is a weighted pick (`Enemies.pick`) among the types
+unlocked for `RunState.stage` *and* the run time (`first_stage` /
+`first_time`), scaled by the type's `hp` / `speed`, sometimes an elite
+(`Tuning.elite_chance(stage)`), and followed by the rest of its `pack`. The
+spawner pays a batch out at most `SPAWN_MAX_PER_FRAME` spawns a frame —
+instancing a rigged model costs ~0.6–1.4 ms, so a 45-spawn late-game batch at
+once would hitch.
 
 ### Upgrades
 
@@ -1389,7 +1424,8 @@ Two things make this work:
 | Change how it feels (speed, damage, ramp) | [`src/data/tuning.gd`](../src/data/tuning.gd) | — |
 | Add or change an upgrade | [`src/data/upgrades.gd`](../src/data/upgrades.gd) | Add 2 CSV rows |
 | Add a fighter | [`src/data/roster.gd`](../src/data/roster.gd) | Add CSV rows, regenerate placeholders |
-| Change enemy behaviour | [`src/entities/enemy.gd`](../src/entities/enemy.gd) | — |
+| Change enemy behaviour | [`src/entities/enemy.gd`](../src/entities/enemy.gd) (base/walker) or its subclass in `src/entities/enemies/` | Re-run `smoke_enemies` |
+| Add an enemy type | `Tuning.ENEMY_TYPES` + `Enemies.TYPES` (+ a subclass for a new behaviour) + a model in `tools/art_manifest.gd` | Regenerate assets, re-run `smoke_enemies` + `smoke_art` |
 | Change pathing / steering | [`src/systems/flow_field.gd`](../src/systems/flow_field.gd), `steer_direction` in `play.gd`, `FLOW_*` in tuning | Re-run `smoke_flow` |
 | Change the gate or stage flow | [`src/entities/gate.gd`](../src/entities/gate.gd), [`src/systems/stage_director.gd`](../src/systems/stage_director.gd), `GATE_*` in tuning | Re-run `smoke_gate` |
 | Change boulder layout rules | `MAP_*` in tuning, `_scatter_obstacles` in [`tools/map_gen.gd`](../tools/map_gen.gd) | Regenerate maps, re-run `smoke_map` |

@@ -83,6 +83,7 @@ godot --headless res://tests/smoke_flow.tscn    # flow field always leads to the
 godot --headless res://tests/smoke_gate.tscn    # gate: charge, close, next stage, carried
 godot --headless res://tests/smoke_save.tscn    # save file: settings, bests, unlocks
 godot --headless res://tests/smoke_art.tscn     # every asset path loads, roles map to clips
+godot --headless res://tests/smoke_enemies.tscn # every enemy type, behaviour, elite, unlocks
 
 # Re-download the vendored CC0 art (dev-only; the files are committed)
 ./tools/fetch_art.sh
@@ -178,6 +179,16 @@ unzip g.zip && chmod +x Godot_v4.7.2-stable_linux.x86_64
   bind-pose box is skewed by arms and gear); props are centred.
 - **glTF clips don't loop on import.** `ModelAnim.loop()` sets the loop mode
   at runtime; don't rely on `.import` settings for it.
+- **Parsed input lands on PROCESS frames.** `Input.parse_input_event` is
+  delivered once per idle frame; after a heavy frame the physics loop runs
+  several steps at once. A test that presses an action must wait on
+  `process_frame`, not `physics_frame` (this was the flaky second gate). Also
+  `process_frame` fires *before* the nodes' `_process`: to observe one tick of
+  a node, await it twice.
+- **Enemies are typed.** Every enemy has a `def` (EnemyDef); create them with
+  `Enemies.instance(def)` / `spawner.spawn_type(def, pos)`, never `Enemy.new()`
+  for a non-walker. Flyers and burrowing burrowers ignore the boulder mask —
+  checks like "nobody inside a boulder" must filter on `uses_ground()`.
 - **Prompts go through `Glyphs.t()`.** A string naming a button uses a
   placeholder (`[{interact}]`, `{confirm}`) and is rendered with `Glyphs.t`,
   never `Locale.t`; screens refresh on `Glyphs.device_changed`. Hard-coding
@@ -201,9 +212,12 @@ unzip g.zip && chmod +x Godot_v4.7.2-stable_linux.x86_64
 
 ```
 src/autoload/   GameConfig, Locale, Glyphs, SaveState, RunState, SceneManager
-src/data/       CharacterDef, roster (SOURCE OF TRUTH), tuning (ALL gameplay +
+src/data/       CharacterDef, roster (SOURCE OF TRUTH), EnemyDef, enemies (enemy
+                roster), tuning (ALL gameplay +
                 map-gen numbers), upgrades, terrain_data, maps (count/paths)
-src/entities/   player, enemy, projectile, gem, gate, scatter_field, spark_orbit,
+src/entities/   player, enemy (base + walker), enemies/ (spitter, flyer, charger,
+                bomber, shaman, burrower), enemy_shot, projectile, gem, gate,
+                scatter_field, spark_orbit,
                 ambient_life, fx, fx_ring, damage_number, model_anim (roles ->
                 clips), art_fit, collision_layers
 src/shaders/    terrain (ground), sway (wind on ground cover)
@@ -219,7 +233,7 @@ tools/          placeholder_gen.gd + map_gen.gd (logic); art_manifest.gd (real a
                 mapping), art_fit.gd, fetch_art.sh; *_headless.gd (CLI) and
                 gen_placeholders.gd / gen_map.gd (editor) — dev-only, not exported
 tests/          smoke_menus, smoke_play, smoke_map, smoke_flow, smoke_gate, smoke_save,
-                smoke_art,
+                smoke_art, smoke_enemies,
                 capture_shots, run_headless.sh
 ```
 

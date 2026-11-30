@@ -3,7 +3,9 @@
 A 3D **horde-survivor** (Megabonk / Vampire-Survivors style), built in **Godot
 4.7** with **GDScript**. Pick a fighter — **Donk** with his heavy
 piercing bolts or **Pixie** with her orbiting sparks — survive escalating swarms
-while your weapon does the work, hoover up XP, and pick an upgrade each level.
+of ten monster types (spitters, chargers, bombers, burrowers, healing
+shamans…, plus elites) while your weapon does the work, hoover up XP, and pick
+an upgrade each level.
 Runs are a chain of **stages**: explore a rocky forest clearing, find the **gate**,
 charge it while the horde closes in, then shut the door behind you and drop into
 the next map — keeping your level, upgrades and HP while the difficulty keeps
