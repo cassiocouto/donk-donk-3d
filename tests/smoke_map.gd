@@ -75,9 +75,17 @@ func _verify_variant(i: int) -> void:
 	if ok_scene:
 		var inst := scene.instantiate()
 		ok_scene = inst.get_node_or_null("Mesh") != null
-		var boulders := inst.get_node_or_null("Boulders") as MultiMeshInstance3D
-		_check("variant %d one boulder per blocked cell" % i, boulders != null
-			and boulders.multimesh.instance_count == _count_blocked(data))
+		# Check the saved transforms, not the MultiMesh buffer: the headless
+		# dummy renderer drops MultiMesh instance data (BoulderField restores
+		# it at runtime), which once shipped maps with invisible boulders.
+		var boulders := inst.get_node_or_null("Boulders") as BoulderField
+		var nb := _count_blocked(data)
+		_check("variant %d one boulder transform per blocked cell" % i, boulders != null
+			and boulders.transforms.size() == nb and boulders.multimesh.instance_count == nb)
+		if boulders and boulders.transforms.size() > 0:
+			var o := boulders.transforms[0].origin
+			_check("variant %d boulders sit on blocked cells" % i,
+				data.is_blocked_at(o.x, o.z))
 		inst.free()
 	_check("variant %d scene instantiates" % i, ok_scene)
 

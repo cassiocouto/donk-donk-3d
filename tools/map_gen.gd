@@ -526,7 +526,8 @@ static func _build_scene(index: int, data: TerrainData) -> void:
 ## hundreds of rocks). The mesh comes from the generated placeholder
 ## `assets/props/boulder.tscn` (its "Mesh" node), so real art can replace it at
 ## that path. Each boulder sits at the LOWEST corner of its cell so it never
-## floats on a slope.
+## floats on a slope. The transforms are stored on the BoulderField node, not in
+## the MultiMesh: the headless dummy renderer drops MultiMesh instance data.
 static func _build_boulders(index: int, data: TerrainData, root: Node3D) -> void:
 	var mesh: Mesh = null
 	var scene: PackedScene = load(PROPS_DIR + "boulder.tscn")
@@ -553,6 +554,7 @@ static func _build_boulders(index: int, data: TerrainData, root: Node3D) -> void
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = mesh
 	mm.instance_count = cells.size()
+	var transforms: Array[Transform3D] = []
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7000 + index * 59
 	var n := data.verts_per_side()
@@ -565,12 +567,13 @@ static func _build_boulders(index: int, data: TerrainData, root: Node3D) -> void
 		var basis := Basis(Vector3.UP, rng.randf() * TAU)
 		var sxz := rng.randf_range(0.95, 1.2)
 		basis = basis.scaled(Vector3(sxz, rng.randf_range(0.75, 1.45), sxz))
-		mm.set_instance_transform(k, Transform3D(basis, Vector3(centre.x, low, centre.y)))
+		transforms.append(Transform3D(basis, Vector3(centre.x, low, centre.y)))
 
-	var mmi := MultiMeshInstance3D.new()
-	mmi.name = "Boulders"
-	mmi.multimesh = mm
-	_add(mmi, root, root)
+	var field := BoulderField.new()
+	field.name = "Boulders"
+	field.multimesh = mm
+	field.transforms = transforms
+	_add(field, root, root)
 
 
 static func _add(child: Node, parent: Node, owner: Node) -> void:

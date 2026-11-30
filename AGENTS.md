@@ -111,6 +111,11 @@ unzip g.zip && chmod +x Godot_v4.7.1-stable_linux.x86_64
   `mesh_get_surface_count` are **benign noise** — filter them. Real rendering
   (and `SubViewport` capture) only works under a GL context (xvfb). This is why
   the generator is GPU-free and screenshots need xvfb.
+- **The dummy renderer drops MultiMesh instance data.** A `MultiMesh` filled
+  headless saves with no `buffer` — every instance vanishes (this once shipped
+  maps with invisible boulders while every test stayed green). Store instance
+  transforms as plain exported data and fill the MultiMesh at runtime, as
+  `BoulderField` (`src/entities/boulder_field.gd`) does.
 - **Generated textures can't be `load()`ed in the same run** (no `.import` yet).
   First generation is generate → import → generate → import.
 - **`look_at()` needs the node in the tree** (it reads the global transform).

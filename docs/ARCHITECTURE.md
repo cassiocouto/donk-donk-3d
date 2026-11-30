@@ -817,6 +817,13 @@ the mesh from the generated `assets/props/boulder.tscn` — one draw call for al
 of them, each with a random yaw/scale, seated at its cell's lowest corner so it
 never floats on a slope.
 
+> ⚠️ **Gotcha:** a MultiMesh keeps its per-instance buffer in the
+> RenderingServer, and the headless dummy renderer the generator runs on drops
+> it — a MultiMesh filled and saved headless loads with every instance missing.
+> So the "Boulders" node is a [`BoulderField`](../src/entities/boulder_field.gd):
+> the generator stores the transforms on it as a plain exported array, and its
+> `_ready()` copies them into the MultiMesh under the real renderer.
+
 [`tests/smoke_map.gd`](../tests/smoke_map.gd) re-proves all of it with its own
 BFS: mask sized, start/gate free, gate footprint clear, all free cells connected
 (from start *and* from gate), gate is the farthest gate-capable cell, and the
