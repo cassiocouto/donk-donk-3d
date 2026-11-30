@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/vendor/quaternius/monsters/runner.glb" id="1_q658i"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_taiew"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0, 0, 0, 0.32)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_v6w85"]
+size = Vector2(18, 18)
+
+[node name="Runner" type="Node3D" unique_id=292753463]
+metadata/anims = {
+"attack": "CharacterArmature|Bite_Front",
+"die": "CharacterArmature|Death",
+"hit": "CharacterArmature|HitRecieve",
+"idle": "CharacterArmature|Idle",
+"walk": "CharacterArmature|Walk"
+}
+
+[node name="Model" type="Node3D" parent="." unique_id=382139212 instance=ExtResource("1_q658i")]
+transform = Transform3D(4.9823656, 0, 0, 0, 4.9823656, 0, 0, 0, 4.9823656, 0, 1.124045, 0)
+
+[node name="Shadow" type="MeshInstance3D" parent="." unique_id=1436121813]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
+material_override = SubResource("StandardMaterial3D_taiew")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_v6w85")

@@ -68,9 +68,11 @@ func _run() -> void:
 	var flashed := play._enemies_root.get_child(1) as Enemy
 	flashed.take_damage(1.0)
 	_check("hit-flash overlay on", flashed._meshes.size() > 0
-		and flashed._meshes[0].material_overlay != null)
+		and flashed._meshes[0].material_overlay == Enemy._flash_mat)
 	await _frames(int(Tuning.HIT_FLASH_TIME * 60.0) + 4)
-	_check("hit-flash overlay off", flashed._meshes[0].material_overlay == null)
+	# Back to nothing — or to the elite tint, if the spawner rolled an elite.
+	_check("hit-flash overlay off", flashed._meshes[0].material_overlay
+		== (Enemy._elite_mat(flashed.elite) if flashed.elite != "" else null))
 	# A free spot (enemies never die inside a rock, so neither do gems drop there).
 	var drop := player.global_position
 	for k in 64:
@@ -231,10 +233,10 @@ func _run() -> void:
 	# --- Nothing ends up inside a boulder ---
 	var stuck := 0
 	for e in play._enemies_root.get_children():
-		var n := e as Node3D
-		if terrain.is_blocked_at(n.global_position.x, n.global_position.z):
+		var n := e as Enemy
+		if n.uses_ground() and terrain.is_blocked_at(n.global_position.x, n.global_position.z):
 			stuck += 1
-	_check("no enemy inside a boulder (%d)" % stuck, stuck == 0)
+	_check("no ground enemy inside a boulder (%d)" % stuck, stuck == 0)
 
 	# --- Pixie: her sparks orbit and zap ---
 	play.queue_free()

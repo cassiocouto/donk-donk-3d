@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/vendor/quaternius/monsters/charger.glb" id="1_apb25"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_r4uom"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0, 0, 0, 0.32)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_6oc1d"]
+size = Vector2(26, 26)
+
+[node name="Charger" type="Node3D" unique_id=1295540054]
+metadata/anims = {
+"attack": "CharacterArmature|Punch",
+"die": "CharacterArmature|Death",
+"hit": "CharacterArmature|HitReact",
+"idle": "CharacterArmature|Idle",
+"run": "CharacterArmature|Run",
+"walk": "CharacterArmature|Walk"
+}
+
+[node name="Model" type="Node3D" parent="." unique_id=796307240 instance=ExtResource("1_apb25")]
+transform = Transform3D(8.059654, 0, 0, 0, 8.059654, 0, 0, 0, 8.059654, 0, 0.026814532, 0)
+
+[node name="Shadow" type="MeshInstance3D" parent="." unique_id=760210304]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
+material_override = SubResource("StandardMaterial3D_r4uom")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_6oc1d")

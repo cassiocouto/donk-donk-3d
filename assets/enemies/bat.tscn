@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/vendor/quaternius/monsters/bat.glb" id="1_dhrqm"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_d5yaf"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0, 0, 0, 0.32)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_o61tg"]
+size = Vector2(16, 16)
+
+[node name="Bat" type="Node3D" unique_id=1455615273]
+metadata/anims = {
+"attack": "CharacterArmature|Headbutt",
+"die": "CharacterArmature|Death",
+"hit": "CharacterArmature|HitReact",
+"idle": "CharacterArmature|Flying_Idle",
+"walk": "CharacterArmature|Fast_Flying"
+}
+
+[node name="Model" type="Node3D" parent="." unique_id=1381146794 instance=ExtResource("1_dhrqm")]
+transform = Transform3D(9.547527, 0, 0, 0, 9.547527, 0, 0, 0, 9.547527, 0, -10.863969, 0)
+
+[node name="Shadow" type="MeshInstance3D" parent="." unique_id=1866477593]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
+material_override = SubResource("StandardMaterial3D_d5yaf")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_o61tg")

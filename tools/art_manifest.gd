@@ -24,6 +24,17 @@ const Q := V + "quaternius/"
 
 ## Characters face -Z in game (the Player uses look_at); KayKit models face +Z,
 ## hence yaw 180. Enemies face +Z (Enemy sets rotation from atan2(x, z)).
+## Animation role maps of the three Quaternius "Ultimate Monsters" rigs.
+const BLOB_SET := {"idle": "CharacterArmature|Idle", "walk": "CharacterArmature|Walk",
+	"attack": "CharacterArmature|Bite_Front", "hit": "CharacterArmature|HitRecieve",
+	"die": "CharacterArmature|Death"}
+const BIG_SET := {"idle": "CharacterArmature|Idle", "walk": "CharacterArmature|Walk",
+	"run": "CharacterArmature|Run", "attack": "CharacterArmature|Punch",
+	"hit": "CharacterArmature|HitReact", "die": "CharacterArmature|Death"}
+const FLY_SET := {"idle": "CharacterArmature|Flying_Idle",
+	"walk": "CharacterArmature|Fast_Flying", "attack": "CharacterArmature|Headbutt",
+	"hit": "CharacterArmature|HitReact", "die": "CharacterArmature|Death"}
+
 const MODELS := {
 	"res://assets/characters/donk.tscn": {
 		"source": V + "kaykit/barbarian.glb", "height": 36.0, "yaw_deg": 180.0,
@@ -39,10 +50,47 @@ const MODELS := {
 	},
 	"res://assets/enemies/blob.tscn": {
 		"source": Q + "monsters/green_blob.glb", "height": 16.0, "yaw_deg": 0.0,
-		"shadow": 10.0,
-		"anims": {"idle": "CharacterArmature|Idle", "walk": "CharacterArmature|Walk",
-			"attack": "CharacterArmature|Bite_Front", "hit": "CharacterArmature|HitRecieve",
-			"die": "CharacterArmature|Death"},
+		"shadow": 10.0, "anims": BLOB_SET,
+	},
+	"res://assets/enemies/runner.tscn": {
+		"source": Q + "monsters/runner.glb", "height": 15.0, "yaw_deg": 0.0, "shadow": 9.0,
+		"anims": BLOB_SET,
+	},
+	"res://assets/enemies/spitter.tscn": {
+		"source": Q + "monsters/spitter.glb", "height": 18.0, "yaw_deg": 0.0, "shadow": 10.0,
+		"anims": BLOB_SET,
+	},
+	"res://assets/enemies/brute.tscn": {
+		"source": Q + "monsters/brute.glb", "height": 30.0, "yaw_deg": 0.0, "shadow": 15.0,
+		"anims": BIG_SET,
+	},
+	"res://assets/enemies/splitter.tscn": {
+		"source": Q + "monsters/splitter.glb", "height": 19.0, "yaw_deg": 0.0, "shadow": 11.0,
+		"anims": BLOB_SET,
+	},
+	"res://assets/enemies/splitling.tscn": {
+		"source": Q + "monsters/splitter.glb", "height": 10.0, "yaw_deg": 0.0, "shadow": 7.0,
+		"anims": BLOB_SET,
+	},
+	"res://assets/enemies/bat.tscn": {
+		"source": Q + "monsters/bat.glb", "height": 16.0, "yaw_deg": 0.0, "shadow": 8.0,
+		"anims": FLY_SET,
+	},
+	"res://assets/enemies/charger.tscn": {
+		"source": Q + "monsters/charger.glb", "height": 26.0, "yaw_deg": 0.0, "shadow": 13.0,
+		"anims": BIG_SET,
+	},
+	"res://assets/enemies/bomber.tscn": {
+		"source": Q + "monsters/bomber.glb", "height": 18.0, "yaw_deg": 0.0, "shadow": 10.0,
+		"anims": BLOB_SET,
+	},
+	"res://assets/enemies/shaman.tscn": {
+		"source": Q + "monsters/shaman.glb", "height": 20.0, "yaw_deg": 0.0, "shadow": 10.0,
+		"anims": BLOB_SET,
+	},
+	"res://assets/enemies/burrower.tscn": {
+		"source": Q + "monsters/burrower.glb", "height": 15.0, "yaw_deg": 0.0, "shadow": 9.0,
+		"anims": BLOB_SET,
 	},
 }
 

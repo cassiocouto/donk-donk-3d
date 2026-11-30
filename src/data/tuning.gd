@@ -49,11 +49,91 @@ const PROJECTILE_KNOCKBACK := 90.0
 # --- Enemy / spawn ramp (t = seconds survived) ----------------------------
 const ENEMY_CONTACT_DAMAGE := 9.0
 const ENEMY_CONTACT_COOLDOWN := 0.5  # per-enemy, so contact doesn't drain every frame
+const ENEMY_CONTACT_REACH := 7.0     # touch distance beyond the enemy's radius
 const ENEMY_KNOCKBACK_ON_CONTACT := 60.0
 const MAX_ENEMIES := 220
+
+# --- Enemy types (src/data/enemies.gd) --------------------------------------
+## Per-type numbers. hp / speed multiply the time ramp (enemy_hp, enemy_speed);
+## damage multiplies ENEMY_CONTACT_DAMAGE; xp is the gem value; radius is the
+## body circle (keep < half a cell); resist cancels that share of knockback.
+## A type spawns once RunState.stage >= first_stage AND run time >= first_time;
+## weight is its share of spawner picks and pack how many arrive together.
+const ENEMY_TYPES := {
+	"blob": {"hp": 1.0, "speed": 1.0, "damage": 1.0, "xp": 1, "radius": 9.0,
+		"resist": 0.0, "first_stage": 1, "first_time": 0.0, "weight": 10.0, "pack": 1},
+	"runner": {"hp": 0.45, "speed": 1.45, "damage": 0.7, "xp": 1, "radius": 8.0,
+		"resist": 0.0, "first_stage": 1, "first_time": 40.0, "weight": 3.0, "pack": 4},
+	"spitter": {"hp": 0.8, "speed": 0.9, "damage": 0.8, "xp": 2, "radius": 9.0,
+		"resist": 0.0, "first_stage": 1, "first_time": 80.0, "weight": 2.0, "pack": 1},
+	"brute": {"hp": 4.0, "speed": 0.65, "damage": 2.0, "xp": 4, "radius": 12.0,
+		"resist": 0.85, "first_stage": 2, "first_time": 0.0, "weight": 1.5, "pack": 1},
+	"splitter": {"hp": 1.4, "speed": 0.9, "damage": 1.0, "xp": 2, "radius": 10.0,
+		"resist": 0.0, "first_stage": 2, "first_time": 0.0, "weight": 2.0, "pack": 1},
+	"bat": {"hp": 0.6, "speed": 1.15, "damage": 0.8, "xp": 1, "radius": 8.0,
+		"resist": 0.0, "first_stage": 2, "first_time": 0.0, "weight": 2.5, "pack": 3},
+	"charger": {"hp": 2.2, "speed": 0.8, "damage": 1.8, "xp": 3, "radius": 11.0,
+		"resist": 0.5, "first_stage": 3, "first_time": 0.0, "weight": 1.5, "pack": 1},
+	"bomber": {"hp": 1.0, "speed": 1.1, "damage": 0.5, "xp": 2, "radius": 9.0,
+		"resist": 0.0, "first_stage": 3, "first_time": 0.0, "weight": 1.5, "pack": 1},
+	"shaman": {"hp": 1.6, "speed": 0.85, "damage": 0.5, "xp": 3, "radius": 9.0,
+		"resist": 0.0, "first_stage": 4, "first_time": 0.0, "weight": 0.8, "pack": 1},
+	"burrower": {"hp": 1.2, "speed": 1.0, "damage": 1.2, "xp": 2, "radius": 9.0,
+		"resist": 0.0, "first_stage": 4, "first_time": 0.0, "weight": 1.5, "pack": 1},
+	# Never picked by the spawner: what a splitter breaks into.
+	"splitling": {"hp": 0.35, "speed": 1.25, "damage": 0.6, "xp": 1, "radius": 6.0,
+		"resist": 0.0, "first_stage": 99, "first_time": 0.0, "weight": 0.0, "pack": 1},
+}
+
+# Spitter: stops at range with line of sight and lobs shots (rocks block them).
+const SPITTER_RANGE := 200.0
+const SPITTER_COOLDOWN := 2.2
+const ENEMY_SHOT_SPEED := 150.0
+const ENEMY_SHOT_DAMAGE := 7.0
+const ENEMY_SHOT_LIFETIME := 3.0
+const ENEMY_SHOT_RADIUS := 6.0
+# Splitter: breaks into this many splitlings on death.
+const SPLIT_COUNT := 2
+const SPLIT_SPREAD := 14.0
+# Bomber: stops next to the player, flashes for FUSE seconds, then explodes.
+const BOMBER_TRIGGER := 48.0
+const BOMBER_FUSE := 0.9
+const BOMBER_RADIUS := 70.0
+const BOMBER_DAMAGE := 22.0
+# Charger: winds up when in range with line of sight, then dashes straight.
+const CHARGER_RANGE := 180.0
+const CHARGER_WINDUP := 0.7
+const CHARGER_DASH_SPEED := 330.0
+const CHARGER_DASH_TIME := 0.65
+const CHARGER_RECOVER := 1.0
+# Shaman: keeps its distance and pulses a heal over nearby enemies.
+const SHAMAN_KEEP_DIST := 170.0
+const SHAMAN_PULSE := 3.0
+const SHAMAN_RADIUS := 140.0
+const SHAMAN_HEAL := 0.25          # share of each neighbour's max HP
+# Bat: flies straight at the player over boulders (no mask, no flow field).
+const BAT_FLY_HEIGHT := 20.0
+# Burrower: travels underground (untargetable), surfaces near the player.
+const BURROW_SURFACE_DIST := 70.0
+const BURROW_SPEED_MULT := 1.4
+
+# --- Elites: a modifier on any spawned type ----------------------------------
+## Chance a spawn is elite at stage s: min(MAX, BASE + PER_STAGE * (s - 1)).
+const ELITE_CHANCE_BASE := 0.02
+const ELITE_CHANCE_PER_STAGE := 0.03
+const ELITE_CHANCE_MAX := 0.25
+const ELITE_SCALE := 1.3
+const ELITE_XP_MULT := 4
+const ELITE_ARMOURED_HP := 3.0
+const ELITE_ARMOURED_RESIST := 0.7
+const ELITE_FAST_SPEED := 1.5
+const ELITE_EXPLOSION_RADIUS := 80.0
+const ELITE_EXPLOSION_DAMAGE := 18.0
 const SPAWN_RING_MIN := 360.0
 const SPAWN_RING_MAX := 430.0
 const SPAWN_PLACEMENT_TRIES := 8  # re-roll a spawn point that lands on a boulder
+const SPAWN_PACK_SPREAD := 40.0   # a pack's members land within this of the first
+const SPAWN_MAX_PER_FRAME := 6      # a batch is paid out over frames (no hitch)
 
 # --- Horde steering (flow field + separation) -----------------------------
 ## Seconds between checks of the player's cell; the flow field is re-flooded
@@ -223,3 +303,8 @@ static func enemy_speed(t: float) -> float:
 ## Level-up curve: next threshold from the current one.
 static func next_xp_to_level(current: int) -> int:
 	return int(current * 1.35) + 2
+
+
+## Chance a spawn at stage `stage` is an elite.
+static func elite_chance(stage: int) -> float:
+	return minf(ELITE_CHANCE_MAX, ELITE_CHANCE_BASE + ELITE_CHANCE_PER_STAGE * (maxi(stage, 1) - 1))

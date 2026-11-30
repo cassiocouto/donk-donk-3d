@@ -38,17 +38,25 @@ func _frames(n: int) -> void:
 
 
 ## Press + release the interact action through the real input pipeline.
+## Press and release `interact`. Parsed events are delivered once per PROCESS
+## frame; after a heavy frame the physics loop can run several steps in one
+## go, so waiting on physics frames alone may return before the press lands.
 func _interact() -> void:
 	var ev := InputEventAction.new()
 	ev.action = "interact"
 	ev.pressed = true
 	Input.parse_input_event(ev)
-	await _frames(2)
+	await _idle(2)
 	var up := InputEventAction.new()
 	up.action = "interact"
 	up.pressed = false
 	Input.parse_input_event(up)
-	await _frames(2)
+	await _idle(2)
+
+
+func _idle(n: int) -> void:
+	for _i in n:
+		await get_tree().process_frame
 
 
 ## Wait (real frames, the sim is paused) until the stage-clear summary is up and
@@ -216,13 +224,14 @@ func _run() -> void:
 		if e == null:
 			continue
 		spawned += 1
-		hp_ramp = hp_ramp and absf(e.hp - hp_at) < 1.0
-		if t.circle_blocked(Vector2(e.global_position.x, e.global_position.z),
-				Tuning.ENEMY_RADIUS - 0.01):
+		var want := hp_at * e.def.hp * (Tuning.ELITE_ARMOURED_HP if e.elite == "armoured" else 1.0)
+		hp_ramp = hp_ramp and absf(e.hp - want) < 1.0
+		if e.uses_ground() and t.circle_blocked(
+				Vector2(e.global_position.x, e.global_position.z), e.def.radius - 0.01):
 			on_rock2 += 1
 	_check("spawner placed %d enemies, none on a boulder" % spawned,
 		spawned > 100 and on_rock2 == 0)
-	_check("spawned hp follows the total run time", hp_ramp)
+	_check("spawned hp follows the total run time (x type, x elite)", hp_ramp)
 
 	# A second gate: stage 2 -> 3 works the same way.
 	play.clear_stage_entities()

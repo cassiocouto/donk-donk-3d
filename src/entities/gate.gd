@@ -117,7 +117,7 @@ func _close() -> void:
 		if enemy == null or enemy.is_queued_for_deletion() or enemy.hp <= 0.0:
 			continue
 		if contains(enemy.global_position):
-			carried.append({"hp": enemy.hp, "speed": enemy.speed})
+			carried.append(enemy.carry_state())
 	_set_state(State.CLOSED)
 	_slam_door()
 	closed.emit(carried)

@@ -7,6 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **The horde: ten enemy types**, all on Quaternius *Ultimate Monsters*
+  models: **blob**; **runner** (fast, fragile, in packs of four); **brute**
+  (slow tank that shrugs off knockback); **spitter** (plants itself at range
+  and lobs globs — boulders block its view and its shots); **splitter** (breaks
+  into two splitlings); **bat** (flies over the rocks, in packs); **charger**
+  (winds up, then dashes in a straight line until a rock stops it); **bomber**
+  (stops beside you, flashes, explodes — kill it first and it pops for its
+  gem); **shaman** (keeps its distance and heals the horde); **burrower**
+  (tunnels under the rocks unseen and untouchable, surfaces next to you).
+- Types unlock by **stage and run time** (stage 1 brings runners and spitters
+  over time; brutes, splitters and bats join on stage 2; chargers and bombers
+  on 3; shamans and burrowers on 4) and are picked by weight
+  (`Tuning.ENEMY_TYPES`, `src/data/enemies.gd`).
+- **Elites**: any spawn may be **armoured** (3x HP, resists knockback),
+  **fast** (1.5x speed) or **explosive** (blasts on death) — bigger, tinted,
+  worth 4x XP, and a "heavy" kill. The chance grows with the stage.
+- Followers keep their type and elite modifier through the gate.
+- `tests/smoke_enemies`: every type spawns, moves, takes damage and dies; each
+  behaviour and elite modifier; unlock table; no ground enemy on a boulder.
+
+### Changed
+- Spawn batches are paid out a few per frame (`SPAWN_MAX_PER_FRAME`), so a
+  late-game batch while the gate charges no longer hitches.
+
+### Fixed
+- The flaky second-gate failure in `smoke_gate`: parsed input is delivered per
+  *process* frame, and after a heavy frame the test's physics-frame wait could
+  end before the press landed. The test now waits on process frames.
+
 ## [0.4.0] - 2026-11-30
 
 Real art: the game stops being a blockout. Two finished heroes, the horde on a

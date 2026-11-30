@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/vendor/quaternius/monsters/spitter.glb" id="1_qerjw"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_44t5t"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0, 0, 0, 0.32)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_br34p"]
+size = Vector2(20, 20)
+
+[node name="Spitter" type="Node3D" unique_id=1930916759]
+metadata/anims = {
+"attack": "CharacterArmature|Bite_Front",
+"die": "CharacterArmature|Death",
+"hit": "CharacterArmature|HitRecieve",
+"idle": "CharacterArmature|Idle",
+"walk": "CharacterArmature|Walk"
+}
+
+[node name="Model" type="Node3D" parent="." unique_id=1393078613 instance=ExtResource("1_qerjw")]
+transform = Transform3D(5.035694, 0, 0, 0, 5.035694, 0, 0, 0, 5.035694, 0, 3.982567e-06, 0)
+
+[node name="Shadow" type="MeshInstance3D" parent="." unique_id=257367569]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
+material_override = SubResource("StandardMaterial3D_44t5t")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_br34p")

@@ -52,8 +52,9 @@ static func generate_all() -> void:
 		if not ArtManifest.keeps(def.portrait_path()):
 			_build_portrait(def)
 	print("[gen] generating enemy, gem, props...")
-	if not _build_override(ENEMY_DIR + "blob.tscn"):
-		_build_enemy()
+	for d in Enemies.all():
+		if not _build_override(d.model_path()):
+			_build_enemy(d.model_path())
 	_build_gem()
 	_build_tree()
 	_build_rock()
@@ -366,7 +367,7 @@ static func _build_portrait(def: CharacterDef) -> void:
 # C. Enemy blob
 # ---------------------------------------------------------------------------
 
-static func _build_enemy() -> void:
+static func _build_enemy(path: String) -> void:
 	var root := Node3D.new()
 	root.name = "Blob"
 
@@ -410,7 +411,7 @@ static func _build_enemy() -> void:
 	_make_anim_player(root, root, {"waddle": waddle}, "waddle")
 	root.set_meta("anims", {"idle": "waddle", "walk": "waddle"})
 
-	_save_scene(root, ENEMY_DIR + "blob.tscn")
+	_save_scene(root, path)
 
 
 # ---------------------------------------------------------------------------

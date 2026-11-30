@@ -42,3 +42,12 @@ Licence: `quaternius/LICENSE.txt`.
 | `quaternius/dressing/bush.glb` | Bush | <https://poly.pizza/m/ooG6CkLyE8> |
 | `quaternius/ruins/arch.glb` | Arch | <https://poly.pizza/m/QwWdOcNIMh> |
 | `quaternius/monsters/green_blob.glb` | Green Blob | <https://poly.pizza/m/y4kJh8EeYS> |
+| `quaternius/monsters/runner.glb` | Ninja | <https://poly.pizza/m/mCNoqcqpvC> |
+| `quaternius/monsters/brute.glb` | Yeti | <https://poly.pizza/m/ceRHrn8HHE> |
+| `quaternius/monsters/spitter.glb` | Cactoro | <https://poly.pizza/m/66CYX5UhRK> |
+| `quaternius/monsters/splitter.glb` | Pink Slime | <https://poly.pizza/m/AyP8sQmDLh> |
+| `quaternius/monsters/bomber.glb` | Mushnub Evolved | <https://poly.pizza/m/0SZyA6MV51> |
+| `quaternius/monsters/charger.glb` | Dino | <https://poly.pizza/m/wuerCFCWNR> |
+| `quaternius/monsters/shaman.glb` | Wizard | <https://poly.pizza/m/o87Upt5uHX> |
+| `quaternius/monsters/bat.glb` | Demon (flying) | <https://poly.pizza/m/Mo2ky6vkf8> |
+| `quaternius/monsters/burrower.glb` | Mushnub | <https://poly.pizza/m/LWKmS30Xxl> |

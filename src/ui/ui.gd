@@ -10,6 +10,12 @@ const DIM := Color(0.58, 0.55, 0.64)
 const ACCENT := Color("#f2c94c")   # yellow
 const ACCENT2 := Color("#f07040")  # orange
 const DANGER := Color("#e04848")
+## Elite enemy tints (additive overlay): armoured gold, fast cyan, explosive red.
+const ELITE_COLORS := {
+	"armoured": Color("#f2c94c"),
+	"fast": Color("#5ad8ff"),
+	"explosive": Color("#ff5a3a"),
+}
 const PANEL := Color(0.12, 0.11, 0.15, 0.92)
 
 

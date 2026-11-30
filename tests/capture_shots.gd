@@ -151,7 +151,11 @@ func _surround(play: Node, centre: Vector3, r_min: float, r_max: float, n: int) 
 		var p := centre + Vector3(cos(a) * d, 0, sin(a) * d)
 		if t.circle_blocked(Vector2(p.x, p.z), Tuning.ENEMY_RADIUS):
 			continue
-		play.spawner.spawn_at(p, Tuning.enemy_hp(RunState.run_time), 70.0)
+		# The whole roster (as late in a run), a few of them elite.
+		var def := Enemies.pick(4, 600.0, rng.randf())
+		var elite: String = Enemies.ELITES[placed % 3] if placed % 9 == 4 else ""
+		var e: Enemy = play.spawner.spawn_type(def, p, elite)
+		e.speed = 70.0
 		placed += 1
 
 

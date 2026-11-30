@@ -39,3 +39,12 @@ get quaternius/dressing/fern.glb https://static.poly.pizza/f94d836f-4eb4-4db0-aa
 get quaternius/dressing/grass_wispy.glb https://static.poly.pizza/12298e95-47ef-4af3-bfde-1241dd5ecbb9.glb  # Grass Wispy: https://poly.pizza/m/Msr9zx66VU
 get quaternius/ruins/arch.glb https://static.poly.pizza/b4f2ce7f-e692-4b4c-aa2e-0d6b6e42d552.glb  # Arch: https://poly.pizza/m/QwWdOcNIMh
 get quaternius/monsters/green_blob.glb https://static.poly.pizza/64ab590e-1f77-4678-b357-78c430fd73bf.glb  # Green Blob: https://poly.pizza/m/y4kJh8EeYS
+get quaternius/monsters/runner.glb https://static.poly.pizza/42162a27-0aaa-40be-b50e-919776021a11.glb  # Ninja: https://poly.pizza/m/mCNoqcqpvC
+get quaternius/monsters/brute.glb https://static.poly.pizza/40a831b3-686a-4af8-b189-a13b38a3c26a.glb  # Yeti: https://poly.pizza/m/ceRHrn8HHE
+get quaternius/monsters/spitter.glb https://static.poly.pizza/625862f9-590e-4fbd-88bc-9056047885dd.glb  # Cactoro: https://poly.pizza/m/66CYX5UhRK
+get quaternius/monsters/splitter.glb https://static.poly.pizza/3ddbff73-430c-4ca0-bb25-11211683fbb9.glb  # Pink Slime: https://poly.pizza/m/AyP8sQmDLh
+get quaternius/monsters/bomber.glb https://static.poly.pizza/84bc88a5-22d8-44e6-af9b-58f8465eb238.glb  # Mushnub Evolved: https://poly.pizza/m/0SZyA6MV51
+get quaternius/monsters/charger.glb https://static.poly.pizza/1c1ae302-b948-4de4-961a-44f762b722cf.glb  # Dino: https://poly.pizza/m/wuerCFCWNR
+get quaternius/monsters/shaman.glb https://static.poly.pizza/d206c071-7934-40eb-9091-35ebdf93c317.glb  # Wizard: https://poly.pizza/m/o87Upt5uHX
+get quaternius/monsters/bat.glb https://static.poly.pizza/c2e39eb4-4b8e-4d31-b014-d637bf4e15c6.glb  # Demon (flying): https://poly.pizza/m/Mo2ky6vkf8
+get quaternius/monsters/burrower.glb https://static.poly.pizza/55c64684-49a4-4fcc-b393-113126add89b.glb  # Mushnub: https://poly.pizza/m/LWKmS30Xxl

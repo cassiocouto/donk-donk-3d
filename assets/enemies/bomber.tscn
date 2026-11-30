@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/vendor/quaternius/monsters/bomber.glb" id="1_sv721"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xqy7e"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0, 0, 0, 0.32)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_n6356"]
+size = Vector2(20, 20)
+
+[node name="Bomber" type="Node3D" unique_id=1234609793]
+metadata/anims = {
+"attack": "CharacterArmature|Bite_Front",
+"die": "CharacterArmature|Death",
+"hit": "CharacterArmature|HitRecieve",
+"idle": "CharacterArmature|Idle",
+"walk": "CharacterArmature|Walk"
+}
+
+[node name="Model" type="Node3D" parent="." unique_id=771826496 instance=ExtResource("1_sv721")]
+transform = Transform3D(4.080639, 0, 0, 0, 4.080639, 0, 0, 0, 4.080639, 0, 0.2506611, 0)
+
+[node name="Shadow" type="MeshInstance3D" parent="." unique_id=18006172]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, 0)
+material_override = SubResource("StandardMaterial3D_xqy7e")
+cast_shadow = 0
+mesh = SubResource("PlaneMesh_n6356")

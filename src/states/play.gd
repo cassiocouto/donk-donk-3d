@@ -31,6 +31,7 @@ var _camera: Camera3D
 var _player: Player
 var _enemies_root: Node3D
 var _projectiles_root: Node3D
+var _enemy_shots_root: Node3D
 var _gems_root: Node3D
 var _fx_root: Node3D
 var _numbers_root: Node3D
@@ -103,6 +104,9 @@ func _build_world() -> void:
 	_projectiles_root = Node3D.new()
 	_projectiles_root.name = "Projectiles"
 	_world.add_child(_projectiles_root)
+	_enemy_shots_root = Node3D.new()
+	_enemy_shots_root.name = "EnemyShots"
+	_world.add_child(_enemy_shots_root)
 	_gems_root = Node3D.new()
 	_gems_root.name = "Gems"
 	_world.add_child(_gems_root)
@@ -328,7 +332,8 @@ func resolve_move(from: Vector3, to: Vector3, r: float) -> Vector3:
 ## Drop everything that belongs to the stage being left: enemies (followers
 ## are re-spawned by the director), gems, projectiles, fx.
 func clear_stage_entities() -> void:
-	for root in [_enemies_root, _gems_root, _projectiles_root, _fx_root, _numbers_root]:
+	for root in [_enemies_root, _gems_root, _projectiles_root, _enemy_shots_root, _fx_root,
+			_numbers_root]:
 		for c in root.get_children():
 			root.remove_child(c)
 			c.queue_free()
@@ -352,7 +357,7 @@ func debug_stats() -> Dictionary:
 	var flow := director.flow if director else null
 	return {
 		"enemies": _enemies_root.get_child_count(),
-		"projectiles": _projectiles_root.get_child_count(),
+		"projectiles": _projectiles_root.get_child_count() + _enemy_shots_root.get_child_count(),
 		"gems": _gems_root.get_child_count(),
 		"flow": flow.rebuilds if flow else 0,
 		"variant": director.variant if director else -1,
@@ -398,13 +403,28 @@ func spawn_projectile(from: Vector3, dir: Vector3, stats: Dictionary) -> void:
 	proj.global_position = from
 
 
-func spawn_gem(at: Vector3) -> void:
+func spawn_gem(at: Vector3, value: int = Tuning.GEM_VALUE) -> void:
 	var gem := Gem.new()
 	gem.game = self
-	gem.value = Tuning.GEM_VALUE
+	gem.value = value
 	_gems_root.add_child(gem)
 	gem.global_position = at
 	gem.pop()
+
+
+## An enemy's shot (spitter) flying from `from` along `dir`.
+func spawn_enemy_shot(from: Vector3, dir: Vector3) -> EnemyShot:
+	var shot := EnemyShot.new()
+	shot.game = self
+	shot.direction = dir
+	_enemy_shots_root.add_child(shot)
+	shot.global_position = from
+	return shot
+
+
+## One enemy of type `id` at `pos`, on the current time ramp (splitlings).
+func spawn_enemy_type(id: String, pos: Vector3) -> Enemy:
+	return spawner.spawn_type(Enemies.by_id(id), pos) if spawner else null
 
 
 func spawn_fx(node: Node3D) -> void:
