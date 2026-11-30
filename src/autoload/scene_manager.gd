@@ -12,6 +12,7 @@ const MAIN_MENU := "res://src/states/main_menu.tscn"
 const CHARACTER_SELECT := "res://src/states/character_select.tscn"
 const PLAY := "res://src/states/play.tscn"
 const GAME_OVER := "res://src/states/game_over.tscn"
+const CREDITS := "res://src/states/credits.tscn"
 
 const FADE_TIME := 0.28
 

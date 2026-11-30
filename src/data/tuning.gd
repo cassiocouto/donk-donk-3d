@@ -70,6 +70,8 @@ const SHAKE_HEAVY_KILL := 0.3
 const GLYPH_AXIS_THRESHOLD := 0.5
 ## Settings: one Left/Right press moves a volume by this much (0..1).
 const SETTINGS_VOLUME_STEP := 0.1
+## Credits licence page: pixels scrolled per Up/Down press.
+const CREDITS_SCROLL_STEP := 120
 ## Debug overlay (F3 / Back) text refresh, seconds.
 const DEBUG_REFRESH := 0.25
 ## Level-up beat: slow motion while the level pops, then the upgrade overlay.

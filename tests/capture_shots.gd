@@ -40,6 +40,26 @@ func _run() -> void:
 		inst.queue_free()
 		await get_tree().process_frame
 
+	# Settings over the main menu, and the credits.
+	var menu: Node = load("res://src/states/main_menu.tscn").instantiate()
+	add_child(menu)
+	for _i in 10:
+		await get_tree().process_frame
+	menu.settings = SettingsMenu.new()
+	menu.add_child(menu.settings)
+	menu.settings.index = 2
+	for _i in 20:
+		await get_tree().process_frame
+	await _shoot("07_settings")
+	menu.queue_free()
+	var credits: Node = load("res://src/states/credits.tscn").instantiate()
+	add_child(credits)
+	for _i in 30:
+		await get_tree().process_frame
+	await _shoot("08_credits")
+	credits.queue_free()
+	await get_tree().process_frame
+
 	await _shoot_play()
 
 	# Give Game Over some stats to show.

@@ -13,6 +13,7 @@ const SCENES := [
 	"res://src/states/main_menu.tscn",
 	"res://src/states/character_select.tscn",
 	"res://src/states/game_over.tscn",
+	"res://src/states/credits.tscn",
 ]
 
 
@@ -152,6 +153,19 @@ func _run() -> void:
 	ok = _expect("locked fighter shows its unlock condition",
 		cs._locked_label.text.contains(str(Tuning.FROST_UNLOCK_STAGE))) and ok
 	cs.queue_free()
+	await get_tree().process_frame
+
+	# Credits: the licence page carries the engine's MIT notice.
+	var cr: Node = load("res://src/states/credits.tscn").instantiate()
+	add_child(cr)
+	await get_tree().process_frame
+	await _press("ui_confirm_key")
+	ok = _expect("credits flip to the licence page", cr.showing_licenses) and ok
+	ok = _expect("licence page has the Godot MIT text",
+		cr._license_label.text.contains("Permission is hereby granted")) and ok
+	await _press("back")
+	ok = _expect("back to the credits", not cr.showing_licenses) and ok
+	cr.queue_free()
 	await get_tree().process_frame
 
 	var t := Glyphs.t("play.hint")
