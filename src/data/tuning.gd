@@ -44,6 +44,32 @@ const ENEMY_SEPARATION_MAX_NEIGHBOURS := 6
 # --- XP gems ---------------------------------------------------------------
 const GEM_VALUE := 1
 const GEM_PICKUP_DISTANCE := 12.0
+## A dropped gem pops out of the body on a short arc before it can be grabbed.
+const GEM_POP_TIME := 0.35
+const GEM_POP_DIST_MIN := 6.0
+const GEM_POP_DIST_MAX := 18.0
+const GEM_POP_HEIGHT := 14.0
+
+# --- Game feel (juice) -------------------------------------------------------
+## Floating damage numbers.
+const DAMAGE_NUMBER_TIME := 0.6    # seconds on screen
+const DAMAGE_NUMBER_RISE := 22.0   # world units risen over that time
+const DAMAGE_NUMBER_MAX := 40      # alive at once; extra hits skip the number
+## Enemy hit-flash (white overlay) duration.
+const HIT_FLASH_TIME := 0.08
+## Hit-stop: the game runs at HITSTOP_TIME_SCALE for a few real seconds.
+const HITSTOP_TIME_SCALE := 0.05
+const HITSTOP_HURT := 0.06         # player struck
+const HITSTOP_HEAVY_KILL := 0.08   # a "heavy" enemy (gate follower, later elites) dies
+## Screen shake ("trauma" 0..1; offset = max * trauma^2, decays per second).
+const SHAKE_MAX_OFFSET := 9.0
+const SHAKE_DECAY := 2.2
+const SHAKE_HURT := 0.45
+const SHAKE_HEAVY_KILL := 0.3
+const SHAKE_GATE_CLOSE := 0.7
+## Level-up beat: slow motion while the level pops, then the upgrade overlay.
+const LEVELUP_BEAT_TIME := 0.45    # real seconds
+const LEVELUP_SLOWMO := 0.3
 
 # --- Arena -----------------------------------------------------------------
 ## Half-extent of the playable square (world units from centre).

@@ -4,7 +4,7 @@ class_name Enemy
 ## flow field (straight at the player when close with clear line of sight),
 ## keeps a little distance from other blobs (separation), deals contact damage
 ## on a per-enemy cooldown, takes knockback, and on death drops an XP gem + a
-## burst. It is an Area3D (not a physics body) so 220 of them stay
+## burst (plus a hit-flash and a floating number on every hit). It is an Area3D (not a physics body) so 220 of them stay
 ## cheap: movement is manual, and only projectile hit-detection uses overlaps.
 
 const BLOB := "res://assets/enemies/blob.tscn"
@@ -18,6 +18,11 @@ var carried: bool = false
 var _knockback: Vector3 = Vector3.ZERO
 var _contact_cd: float = 0.0
 var _dead: bool = false
+var _meshes: Array[MeshInstance3D] = []
+var _flash_t: float = 0.0
+
+## Shared white overlay for the hit-flash (one material for the whole horde).
+static var _flash_mat: StandardMaterial3D
 
 
 func _ready() -> void:
@@ -36,12 +41,36 @@ func _ready() -> void:
 
 	var visual := load(BLOB)
 	if visual:
-		add_child(visual.instantiate())
+		var v: Node = visual.instantiate()
+		add_child(v)
+		_collect_meshes(v)
+
+
+## Every visible mesh of the model (not its blob shadow) — the hit-flash targets.
+func _collect_meshes(n: Node) -> void:
+	for c in n.get_children():
+		if c is MeshInstance3D and c.name != "Shadow":
+			_meshes.append(c)
+		_collect_meshes(c)
+
+
+func _set_flash(on: bool) -> void:
+	if on and _flash_mat == null:
+		_flash_mat = StandardMaterial3D.new()
+		_flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_flash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_flash_mat.albedo_color = Color(1, 1, 1, 0.85)
+	for m in _meshes:
+		m.material_overlay = _flash_mat if on else null
 
 
 func _physics_process(delta: float) -> void:
 	if _dead:
 		return
+	if _flash_t > 0.0:
+		_flash_t -= delta
+		if _flash_t <= 0.0:
+			_set_flash(false)
 	var player: Node3D = game.get_player() if game else null
 	if player == null or not is_instance_valid(player):
 		return
@@ -86,6 +115,10 @@ func take_damage(amount: float, knockback: Vector3 = Vector3.ZERO) -> void:
 		return
 	hp -= amount
 	_knockback += knockback
+	_flash_t = Tuning.HIT_FLASH_TIME
+	_set_flash(true)
+	if game and game.has_method("spawn_damage_number"):
+		game.spawn_damage_number(global_position + Vector3(0, 24, 0), amount, carried)
 	if hp <= 0.0:
 		_die()
 
@@ -99,6 +132,9 @@ func _die() -> void:
 			game.spawn_gem(global_position)
 		if game.has_method("spawn_fx"):
 			game.spawn_fx(FX.death(global_position + Vector3(0, 8, 0)))
+			game.spawn_fx(FX.ring(global_position + Vector3(0, 2, 0),
+				Color("#c890f0"), 22.0, 0.3))
 		if game.has_method("register_kill"):
-			game.register_kill()
+			# Followers through the gate are the "heavy" kills (elites later).
+			game.register_kill(carried)
 	queue_free()

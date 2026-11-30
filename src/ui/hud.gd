@@ -251,6 +251,19 @@ func set_hp(hp: float, max_hp: float) -> void:
 	_hp_fill.color = Color("#e05050").lerp(Color("#50c050"), frac)
 
 
+## Level-up pop: the level label punches up and flashes, the XP bar glows.
+func punch_level() -> void:
+	_level_label.pivot_offset = _level_label.size * Vector2(0.0, 0.5)
+	var tw := create_tween().set_ignore_time_scale(true).set_parallel(true)
+	_level_label.scale = Vector2(1.7, 1.7)
+	_level_label.modulate = Color(2.0, 2.0, 2.0)
+	tw.tween_property(_level_label, "scale", Vector2.ONE, 0.35) \
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_level_label, "modulate", Color.WHITE, 0.35)
+	_xp_fill.color = Color.WHITE
+	tw.tween_property(_xp_fill, "color", UI.ACCENT, 0.45)
+
+
 func set_xp(xp: int, to_level: int, level: int) -> void:
 	var frac := 0.0 if to_level <= 0 else clampf(float(xp) / float(to_level), 0.0, 1.0)
 	_xp_fill.anchor_right = frac

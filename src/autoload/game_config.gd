@@ -17,6 +17,10 @@ const DEFAULT_WINDOW_SIZE := Vector2i(1280, 720)
 ## Flip to false for a clean, crisp render.
 var retro_lowres: bool = true
 
+## Screen shake on hits and big moments. Exposed in Settings (0.3.0); off for
+## players sensitive to motion.
+var screen_shake: bool = true
+
 ## Internal render resolution used when `retro_lowres` is on.
 const RETRO_RESOLUTION := Vector2i(640, 360)
 

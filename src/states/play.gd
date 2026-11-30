@@ -29,6 +29,7 @@ var _enemies_root: Node3D
 var _projectiles_root: Node3D
 var _gems_root: Node3D
 var _fx_root: Node3D
+var _numbers_root: Node3D
 var _hud: HUD
 
 # Retro low-res pipeline
@@ -41,6 +42,11 @@ var _kills: int = 0
 var _pending_levelups: int = 0
 var _overlay_open: bool = false
 var _dead: bool = false
+
+# Game feel
+var _trauma: float = 0.0       # screen shake, 0..1 (see shake())
+var _warp_gen: int = 0         # bumps on every time_warp; stale timers ignore
+var _levelup_beat: bool = false
 
 
 func _ready() -> void:
@@ -87,6 +93,9 @@ func _build_world() -> void:
 	_fx_root = Node3D.new()
 	_fx_root.name = "FX"
 	_world.add_child(_fx_root)
+	_numbers_root = Node3D.new()
+	_numbers_root.name = "DamageNumbers"
+	_world.add_child(_numbers_root)
 
 	_player = Player.new()
 	_player.name = "Player"
@@ -188,6 +197,7 @@ func _process(delta: float) -> void:
 	_hud.set_time(RunState.run_time)
 	_update_camera_rotation(delta)
 	_follow_camera(delta)
+	_apply_shake(delta)
 
 
 ## The camera offset for the current yaw (orbits the player horizontally).
@@ -292,7 +302,7 @@ func resolve_move(from: Vector3, to: Vector3, r: float) -> Vector3:
 ## Drop everything that belongs to the stage being left: enemies (followers
 ## are re-spawned by the director), gems, projectiles, fx.
 func clear_stage_entities() -> void:
-	for root in [_enemies_root, _gems_root, _projectiles_root, _fx_root]:
+	for root in [_enemies_root, _gems_root, _projectiles_root, _fx_root, _numbers_root]:
 		for c in root.get_children():
 			root.remove_child(c)
 			c.queue_free()
@@ -316,20 +326,92 @@ func spawn_gem(at: Vector3) -> void:
 	gem.value = Tuning.GEM_VALUE
 	_gems_root.add_child(gem)
 	gem.global_position = at
+	gem.pop()
 
 
 func spawn_fx(node: Node3D) -> void:
 	_fx_root.add_child(node)
 
 
-func register_kill() -> void:
+## A floating number at `at` (skipped past Tuning.DAMAGE_NUMBER_MAX alive).
+func spawn_damage_number(at: Vector3, amount: float, heavy: bool = false) -> void:
+	if _numbers_root.get_child_count() >= Tuning.DAMAGE_NUMBER_MAX:
+		return
+	var n := DamageNumber.new()
+	n.setup(amount, heavy)
+	_numbers_root.add_child(n)
+	n.global_position = at
+
+
+## `heavy`: a tougher enemy (gate follower, later elites) — earns a hit-stop
+## and a little shake.
+func register_kill(heavy: bool = false) -> void:
 	_kills += 1
 	_hud.set_kills(_kills)
+	if heavy:
+		hit_stop(Tuning.HITSTOP_HEAVY_KILL)
+		shake(Tuning.SHAKE_HEAVY_KILL)
+
+
+func get_kills() -> int:
+	return _kills
 
 
 func on_player_hurt() -> void:
 	if _hud:
 		_hud.flash_hurt()
+	hit_stop(Tuning.HITSTOP_HURT)
+	shake(Tuning.SHAKE_HURT)
+
+
+# ---------------------------------------------------------------------------
+# Game feel: hit-stop / slow motion and screen shake
+# ---------------------------------------------------------------------------
+
+## Run the game at `scale` for `real_seconds` of wall-clock time, then back to
+## normal. A newer warp replaces an older one.
+func time_warp(scale: float, real_seconds: float) -> void:
+	_warp_gen += 1
+	Engine.time_scale = scale
+	get_tree().create_timer(real_seconds, true, false, true).timeout.connect(
+		_end_warp.bind(_warp_gen))
+
+
+func _end_warp(gen: int) -> void:
+	if gen == _warp_gen:
+		Engine.time_scale = 1.0
+
+
+## A short freeze-frame (doesn't override a stronger warp in progress).
+func hit_stop(real_seconds: float) -> void:
+	if Engine.time_scale < 1.0 or get_tree().paused:
+		return
+	time_warp(Tuning.HITSTOP_TIME_SCALE, real_seconds)
+
+
+## Add screen-shake trauma (0..1). Off when GameConfig.screen_shake is false.
+func shake(amount: float) -> void:
+	if GameConfig.screen_shake:
+		_trauma = minf(1.0, _trauma + amount)
+
+
+func get_trauma() -> float:
+	return _trauma
+
+
+func _apply_shake(delta: float) -> void:
+	if _camera == null:
+		return
+	_trauma = maxf(0.0, _trauma - Tuning.SHAKE_DECAY * delta)
+	var o := Tuning.SHAKE_MAX_OFFSET * _trauma * _trauma
+	_camera.h_offset = randf_range(-o, o)
+	_camera.v_offset = randf_range(-o, o)
+
+
+func _exit_tree() -> void:
+	# Never leave the engine in slow motion behind us (scene change, test end).
+	_warp_gen += 1
+	Engine.time_scale = 1.0
 
 
 # ---------------------------------------------------------------------------
@@ -338,8 +420,27 @@ func on_player_hurt() -> void:
 
 func _on_leveled_up(pending: int) -> void:
 	_pending_levelups += pending
-	if not _overlay_open:
+	if _overlay_open or _levelup_beat:
+		return
+	# The beat: the level pops (HUD punch + ring) in slow motion, then the
+	# upgrade overlay opens.
+	_levelup_beat = true
+	_hud.punch_level()
+	spawn_fx(FX.ring(_player.global_position + Vector3(0, 2, 0), UI.ACCENT, 90.0, 0.5))
+	time_warp(Tuning.LEVELUP_SLOWMO, Tuning.LEVELUP_BEAT_TIME)
+	get_tree().create_timer(Tuning.LEVELUP_BEAT_TIME, true, false, true).timeout.connect(
+		_end_levelup_beat)
+
+
+func _end_levelup_beat() -> void:
+	_levelup_beat = false
+	if not _dead and not _overlay_open:
 		_show_next_levelup()
+
+
+## True while a level-up is pending or its overlay is up (tests, transitions).
+func is_leveling_up() -> bool:
+	return _levelup_beat or _overlay_open
 
 
 func _show_next_levelup() -> void:
@@ -374,7 +475,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_retro"):
 		_toggle_retro()
 		return
-	if _dead or _overlay_open:
+	if _dead or _overlay_open or _levelup_beat:
 		return
 	if event.is_action_pressed("pause"):
 		_open_pause()

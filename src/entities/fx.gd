@@ -58,6 +58,16 @@ static func death(pos: Vector3) -> GPUParticles3D:
 	return p
 
 
+## An expanding ground ring (see FxRing): deaths, level-ups, the gate door.
+static func ring(pos: Vector3, color: Color, radius: float, time: float) -> FxRing:
+	var r := FxRing.new()
+	r.color = color
+	r.radius = radius
+	r.duration = time
+	r.position = pos
+	return r
+
+
 ## Grey rock chips where a projectile strikes a boulder.
 static func chip(pos: Vector3) -> GPUParticles3D:
 	var p := _burst(Color("#9a8e86"), 6, 70.0, 0.3)

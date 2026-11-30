@@ -17,11 +17,14 @@ class_name BoulderField
 func _ready() -> void:
 	if multimesh == null:
 		return
-	# Own copy, so two live instances of the same terrain scene don't share a
-	# buffer (and so we never write into the saved resource).
-	multimesh = multimesh.duplicate()
-	multimesh.instance_count = 0  # the format can only change while empty
-	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.instance_count = transforms.size()
+	# A fresh MultiMesh (not a duplicate: copying the saved one would also copy
+	# its stale, empty buffer, which Godot rejects for a non-zero count). Being
+	# our own, two live instances of a terrain never share a buffer and the
+	# saved resource is never written to.
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = multimesh.mesh
+	mm.instance_count = transforms.size()
 	for i in transforms.size():
-		multimesh.set_instance_transform(i, transforms[i])
+		mm.set_instance_transform(i, transforms[i])
+	multimesh = mm

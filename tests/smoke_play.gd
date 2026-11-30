@@ -47,10 +47,37 @@ func _run() -> void:
 	# --- Kill via damage: gem drop + kill count ---
 	var kills_before: int = play._kills
 	var victim := play._enemies_root.get_child(0) as Enemy
+	var numbers_before: int = play._numbers_root.get_child_count()
 	victim.take_damage(99999.0)
 	await _frames(2)
 	_check("kill registered", play._kills == kills_before + 1)
 	_check("gem dropped", play._gems_root.get_child_count() >= 1)
+	_check("damage number shown", play._numbers_root.get_child_count() > numbers_before)
+
+	# --- Juice: hit-flash, gem pop, hit-stop, shake ---
+	var flashed := play._enemies_root.get_child(1) as Enemy
+	flashed.take_damage(1.0)
+	_check("hit-flash overlay on", flashed._meshes.size() > 0
+		and flashed._meshes[0].material_overlay != null)
+	await _frames(int(Tuning.HIT_FLASH_TIME * 60.0) + 4)
+	_check("hit-flash overlay off", flashed._meshes[0].material_overlay == null)
+	var drop := player.global_position + Vector3(200, 0, 0)
+	play.spawn_gem(drop)
+	var popped: Gem = play._gems_root.get_child(-1)
+	await _frames(int(Tuning.GEM_POP_TIME * 60.0) + 4)
+	var hop := Vector2(popped.global_position.x - drop.x, popped.global_position.z - drop.z)
+	_check("gem popped out (%.1f units)" % hop.length(), hop.length() <= Tuning.GEM_POP_DIST_MAX
+		and not play.is_blocked_at(popped.global_position.x, popped.global_position.z))
+	play.on_player_hurt()
+	_check("hurt -> hit-stop", Engine.time_scale < 1.0)
+	_check("hurt -> screen shake", play.get_trauma() > 0.0)
+	await get_tree().create_timer(Tuning.HITSTOP_HURT + 0.1, true, false, true).timeout
+	_check("time scale restored", is_equal_approx(Engine.time_scale, 1.0))
+	GameConfig.screen_shake = false
+	await _frames(60)
+	play.on_player_hurt()
+	_check("shake toggle respected", play.get_trauma() == 0.0)
+	GameConfig.screen_shake = true
 
 	# --- Projectile actually hits an enemy (Area3D overlap) ---
 	var target := Enemy.new()
@@ -76,19 +103,23 @@ func _run() -> void:
 	# --- Gem magnet + XP pickup ---
 	var xp_before: int = player.xp
 	play.spawn_gem(player.global_position + Vector3(10, 0, 0))
-	await _frames(40)
+	await _frames(70)
 	_check("gem collected -> xp gained", player.xp != xp_before or player.level > 1)
 
 	# --- Level-up flow + upgrade application (exactly one level) ---
 	var lv_before: int = player.level
 	player.gain_xp(player.xp_to_level - player.xp)
-	await _frames(3)
+	await _frames(1)
 	_check("leveled up", player.level > lv_before)
+	_check("level-up beat in slow motion", Engine.time_scale < 1.0 and play.is_leveling_up())
 	var overlay: LevelUpOverlay = null
-	for c in play.get_children():
-		if c is LevelUpOverlay:
-			overlay = c as LevelUpOverlay
+	for _i in 240:  # the overlay opens after the beat (real seconds)
+		for c in play.get_children():
+			if c is LevelUpOverlay:
+				overlay = c as LevelUpOverlay
+		if overlay:
 			break
+		await get_tree().process_frame
 	_check("level-up overlay shown", overlay != null)
 	if overlay:
 		overlay._set_index(0)
