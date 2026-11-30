@@ -7,7 +7,9 @@ class_name StageDirector
 ##
 ## Stage transition (door closed): bump `RunState.stage`, stash the captured
 ## enemies in `RunState.carried_enemies`, clear the old stage's entities (gems
-## left on the floor are lost), load a DIFFERENT map variant, put the player on
+## left on the floor are lost), load a DIFFERENT map variant from the stage's
+## density tier (denser boulders every stage) tinted with its palette, put the
+## player on
 ## its start cell, and re-spawn the followers around them. The Player node
 ## itself is kept, so level, upgrades and HP carry over untouched; the run
 ## clock (`RunState.run_time`) keeps running, so difficulty never resets.
@@ -38,6 +40,7 @@ func load_stage(idx: int) -> void:
 	if scene:
 		_terrain_node = scene.instantiate()
 		world.add_child(_terrain_node)
+		_apply_tint(Tuning.stage_tint(RunState.stage))
 	flow = FlowField.new(terrain)
 
 	gate = Gate.new()
@@ -55,6 +58,22 @@ func load_stage(idx: int) -> void:
 	if hud:
 		hud.set_stage(RunState.stage)
 	stage_started.emit(RunState.stage)
+
+
+## Tint the ground and boulders for this stage (multiplies their colours).
+## Materials are duplicated so the saved terrain resources stay untouched.
+func _apply_tint(tint: Color) -> void:
+	var ground := _terrain_node.get_node_or_null("Mesh") as MeshInstance3D
+	if ground and ground.material_override is StandardMaterial3D:
+		var m := ground.material_override.duplicate() as StandardMaterial3D
+		m.albedo_color = tint
+		ground.material_override = m
+	var rocks := _terrain_node.get_node_or_null("Boulders") as GeometryInstance3D
+	var mm := (rocks as MultiMeshInstance3D).multimesh if rocks else null
+	if mm and mm.mesh and mm.mesh.surface_get_material(0) is StandardMaterial3D:
+		var bm := mm.mesh.surface_get_material(0).duplicate() as StandardMaterial3D
+		bm.albedo_color = bm.albedo_color * tint
+		rocks.material_override = bm
 
 
 func _unload() -> void:
@@ -108,7 +127,7 @@ func _advance_stage(carried: Array) -> void:
 	RunState.stage += 1
 	RunState.carried_enemies = carried
 	game.clear_stage_entities()
-	load_stage(Maps.random_other(variant))
+	load_stage(Maps.random_for_stage(RunState.stage, variant))
 	var followers := spawner.spawn_carried(RunState.carried_enemies, start_position())
 	RunState.carried_enemies = []
 	game.snap_camera()

@@ -131,6 +131,12 @@ func _verify_obstacles(i: int, data: TerrainData) -> void:
 		return
 	var nb := _count_blocked(data)
 	_check("variant %d has obstacles (%d blocked)" % [i, nb], nb > g * g / 20)
+	# Density tiers: each tier reaches (most of) its target coverage.
+	_check("variant %d tier %d matches Maps (%d)" % [i, data.density_tier, Maps.tier_of(i)],
+		data.density_tier == Maps.tier_of(i))
+	var want: float = Tuning.MAP_DENSITY_TIERS[data.density_tier] * g * g
+	_check("variant %d coverage %d near tier target %d" % [i, nb, int(want)],
+		nb >= want * 0.9)
 	_check("variant %d start free" % i, _free(b, g, data.start_cell))
 	_check("variant %d gate free" % i, _free(b, g, data.gate_cell))
 	_check("variant %d gate footprint clear" % i,
@@ -145,10 +151,17 @@ func _verify_obstacles(i: int, data: TerrainData) -> void:
 	_check("variant %d all free cells connected (from gate)" % i,
 		_reached(from_gate) == free_total)
 
-	# The gate is the farthest free cell (BFS) among cells that can host it.
+	# The gate is the farthest free cell (BFS) among cells that can host it:
+	# free footprint and MAP_GATE_EDGE_MARGIN cells off the border.
+	var m := Tuning.MAP_GATE_EDGE_MARGIN
+	var gc := data.gate_cell
+	_check("variant %d gate %s keeps %d cells off the border" % [i, gc, m],
+		gc.x >= m and gc.y >= m and gc.x < g - m and gc.y < g - m)
 	var best := -1
 	for idx in g * g:
 		var c := Vector2i(idx % g, idx / g)
+		if c.x < m or c.y < m or c.x >= g - m or c.y >= g - m:
+			continue
 		if from_start[idx] > best and _square_free(b, g, c, Tuning.MAP_GATE_CLEAR):
 			best = from_start[idx]
 	var gd := from_start[data.gate_cell.y * g + data.gate_cell.x]

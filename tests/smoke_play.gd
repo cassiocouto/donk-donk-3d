@@ -136,14 +136,12 @@ func _run() -> void:
 		hidden.set_physics_process(false)
 		player.global_position = Vector3(near.x, 0, near.y)
 		_check("auto-aim ignores an enemy behind a boulder", player._nearest_enemy() == null)
-		var proj_count: int = play._projectiles_root.get_child_count()
 		play.spawn_projectile(Vector3(near.x, 8, near.y), Vector3(1, 0, 0),
 			{"speed": 400.0, "damage": 50.0, "knockback": 0.0, "pierce": 5})
+		var shot: Node = play._projectiles_root.get_child(-1)
 		await _frames(30)
-		_check("shot stopped by the boulder (%d -> %d shots, hp %.0f)" % [proj_count,
-			play._projectiles_root.get_child_count(), hidden.hp],
-			play._projectiles_root.get_child_count() == proj_count
-			and is_equal_approx(hidden.hp, 1000.0))
+		_check("shot stopped by the boulder (hp %.0f)" % hidden.hp,
+			not is_instance_valid(shot) and is_equal_approx(hidden.hp, 1000.0))
 		hidden.queue_free()
 		play.spawner.enabled = true
 

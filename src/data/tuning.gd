@@ -56,8 +56,10 @@ const PLAYER_RADIUS := 8.0
 const ENEMY_RADIUS := 9.0
 
 ## Map generator: boulder clusters. Counts/sizes are in CELLS.
-const MAP_BLOCKED_FRACTION := 0.16   # stop adding clusters past this coverage
-const MAP_MAX_CLUSTERS := 90         # hard cap per attempt
+## Boulder coverage per density tier: stop adding clusters past this fraction
+## of the cells. Stage N plays a map of tier min(N-1, last) — see map_tier().
+const MAP_DENSITY_TIERS: Array[float] = [0.10, 0.16, 0.20]
+const MAP_MAX_CLUSTERS := 160        # hard cap per attempt
 const MAP_RIDGE_CHANCE := 0.6        # ridge (wall) vs blob (pile)
 const MAP_RIDGE_LEN_MIN := 5
 const MAP_RIDGE_LEN_MAX := 13
@@ -68,6 +70,7 @@ const MAP_BLOB_EDGE_KEEP := 0.7      # chance an outer blob cell survives (ragge
 const MAP_EDGE_CLEAR := 1            # free ring of cells along the map border
 const MAP_START_CLEAR := 5.0         # free disc radius around the start cell
 const MAP_GATE_CLEAR := 3            # gate needs a free (2r+1)^2 footprint
+const MAP_GATE_EDGE_MARGIN := 9      # gate cell keeps this many cells off the border
 const MAP_MIN_PATH_WIDTH := 3        # start->gate path must be this many cells wide
 const MAP_GEN_RETRIES := 16          # re-roll layouts that fail verification
 const MAP_GATE_PAD_FALLOFF := 3.0    # cells of blend around the flattened gate pad
@@ -91,6 +94,25 @@ const GATE_POINTER_HIDE_DIST := 280.0
 # --- Stages ----------------------------------------------------------------
 const STAGE_BANNER_TIME := 2.5  # seconds the "Stage N" banner stays up
 const STAGE_FADE_TIME := 0.6    # fade-in from black after the door closes
+## Per-stage ground tint (multiplies the terrain's vertex colours and the
+## boulders), cycling: stage 1 = first entry. Keeps stage 4 from looking like 1.
+const STAGE_TINTS: Array[Color] = [
+	Color(1.0, 1.0, 1.0),     # untouched green
+	Color(1.12, 0.92, 0.66),  # autumn
+	Color(0.74, 0.86, 1.12),  # frost dusk
+	Color(1.08, 0.72, 0.70),  # ember
+]
+
+
+## Boulder-density tier for stage `stage` (1-based): denser every stage until
+## the last tier.
+static func map_tier(stage: int) -> int:
+	return clampi(stage - 1, 0, MAP_DENSITY_TIERS.size() - 1)
+
+
+## Ground tint for stage `stage` (1-based), cycling through STAGE_TINTS.
+static func stage_tint(stage: int) -> Color:
+	return STAGE_TINTS[(maxi(stage, 1) - 1) % STAGE_TINTS.size()]
 
 
 ## Seconds between spawn batches at survival time `t`.

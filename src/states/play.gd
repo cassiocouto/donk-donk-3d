@@ -57,7 +57,7 @@ func _ready() -> void:
 
 	# The world is in the tree now: load the first stage (puts the player on
 	# its start cell), then start spawning and seat the camera.
-	director.load_stage(Maps.random_index())
+	director.load_stage(Maps.random_for_stage(RunState.stage))
 	spawner = Spawner.new()
 	spawner.name = "Spawner"
 	spawner.game = self

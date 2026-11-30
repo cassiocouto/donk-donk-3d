@@ -55,6 +55,8 @@ class_name TerrainData
 ## Generator's verification: a path >= MAP_MIN_PATH_WIDTH cells wide joins
 ## start_cell to gate_cell.
 @export var wide_path: bool = true
+## Boulder-density tier this map was generated for (see Maps / Tuning).
+@export var density_tier: int = 0
 
 
 func verts_per_side() -> int:

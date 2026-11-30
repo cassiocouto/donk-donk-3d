@@ -38,20 +38,21 @@ const SLOPE_PASSES := 600   # max relaxation passes (breaks early on convergence
 static func generate_all() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(ENV_DIR))
 	for i in Maps.COUNT:
-		var data := generate(1000 + i * 101)
+		var data := generate(1000 + i * 101, Maps.tier_of(i))
 		_build_scene(i, data)
 		ResourceSaver.save(data, Maps.data_path(i))
-		print(("[map] variant %d: reachable=%s  wide_path=%s  blocked=%d/%d  start=%s"
-			+ "  gate=%s (bfs %d)  min=%.1f max=%.1f") % [
-			i, ("100%" if data.connected else "FAILED"), data.wide_path,
+		print(("[map] variant %d (tier %d): reachable=%s  wide_path=%s  blocked=%d/%d"
+			+ "  start=%s  gate=%s (bfs %d)  min=%.1f max=%.1f") % [
+			i, data.density_tier, ("100%" if data.connected else "FAILED"), data.wide_path,
 			_count_blocked(data.blocked), data.cell_count(), data.start_cell,
 			data.gate_cell, data.gate_distance, data.min_height, data.max_height])
 	print("[map] DONE. %d variants generated." % Maps.COUNT)
 
 
-## Build one TerrainData for `seed`: heightmap -> border falloff -> obstacles +
-## gate -> flatten gate pad -> slope-limit -> BFS verify.
-static func generate(seed: int) -> TerrainData:
+## Build one TerrainData for `seed` at boulder-density `tier`: heightmap ->
+## border falloff -> obstacles + gate -> flatten gate pad -> slope-limit -> BFS
+## verify.
+static func generate(seed: int, tier: int = 1) -> TerrainData:
 	var half := Tuning.ARENA_HALF_SIZE
 	var span := half * 2.0
 	var n := GRID + 1
@@ -93,7 +94,9 @@ static func generate(seed: int) -> TerrainData:
 			h *= smoothstep(0.0, EDGE_MARGIN, edge)
 			heights[z * n + x] = h
 
-	var obstacles := _scatter_obstacles(rng, GRID)
+	var fraction: float = Tuning.MAP_DENSITY_TIERS[clampi(tier, 0,
+		Tuning.MAP_DENSITY_TIERS.size() - 1)]
+	var obstacles := _scatter_obstacles(rng, GRID, fraction)
 	_flatten_pad(heights, n, obstacles["gate"], Tuning.GATE_RADIUS / cell + 1.0)
 
 	_slope_limit(heights, n, max_step)
@@ -114,6 +117,7 @@ static func generate(seed: int) -> TerrainData:
 	data.gate_cell = obstacles["gate"]
 	data.gate_distance = obstacles["gate_distance"]
 	data.wide_path = obstacles["wide_path"]
+	data.density_tier = tier
 	# Heights must be walkable AND every free cell must connect to every other.
 	data.connected = report["connected"] and obstacles["free_connected"]
 	if not data.connected:
@@ -134,32 +138,36 @@ static func generate(seed: int) -> TerrainData:
 ##   1. The start is a random cell far enough from the border to have its clear
 ##      disc (MAP_START_CLEAR) fully inside the map.
 ##   2. Clusters are RIDGES (wobbly walls, 1–2 cells thick — they make the
-##      chokepoints) or BLOBS (ragged round piles), until MAP_BLOCKED_FRACTION of
-##      the cells are covered or MAP_MAX_CLUSTERS have been tried.
+##      chokepoints) or BLOBS (ragged round piles), until `fraction` (the tier's
+##      MAP_DENSITY_TIERS entry) of the cells are covered or MAP_MAX_CLUSTERS
+##      have been tried.
 ##   3. No boulder inside the start disc or on the MAP_EDGE_CLEAR border ring.
 ##   4. Free pockets the start can't reach are filled (all free cells connect).
 ##   5. Gate = the free cell with the greatest BFS distance from the start whose
-##      (2·MAP_GATE_CLEAR+1)² footprint is entirely free and in bounds.
+##      (2·MAP_GATE_CLEAR+1)² footprint is entirely free and in bounds, and that
+##      sits at least MAP_GATE_EDGE_MARGIN cells off the border (so the charge
+##      fight never happens against the arena wall).
 ##   6. A BFS over the ERODED free set (cells whose whole MAP_MIN_PATH_WIDTH-wide
 ##      square is free) must reach the gate from the start: that is the proof of
 ##      a path at least that wide. Otherwise re-roll (MAP_GEN_RETRIES times).
-static func _scatter_obstacles(rng: RandomNumberGenerator, g: int) -> Dictionary:
+static func _scatter_obstacles(
+		rng: RandomNumberGenerator, g: int, fraction: float) -> Dictionary:
 	var result := {}
 	for attempt in Tuning.MAP_GEN_RETRIES:
-		result = _try_layout(rng, g)
+		result = _try_layout(rng, g, fraction)
 		if result["wide_path"] and result["free_connected"]:
 			return result
 		print("[map]   layout attempt %d failed verification, re-rolling" % attempt)
 	return result
 
 
-static func _try_layout(rng: RandomNumberGenerator, g: int) -> Dictionary:
+static func _try_layout(rng: RandomNumberGenerator, g: int, fraction: float) -> Dictionary:
 	var blocked := PackedByteArray()
 	blocked.resize(g * g)
 	var m := int(ceil(Tuning.MAP_START_CLEAR)) + Tuning.MAP_EDGE_CLEAR + 1
 	var start := Vector2i(rng.randi_range(m, g - 1 - m), rng.randi_range(m, g - 1 - m))
 
-	var target := int(g * g * Tuning.MAP_BLOCKED_FRACTION)
+	var target := int(g * g * fraction)
 	var count := 0
 	for _c in Tuning.MAP_MAX_CLUSTERS:
 		if count >= target:
@@ -187,7 +195,7 @@ static func _try_layout(rng: RandomNumberGenerator, g: int) -> Dictionary:
 	for i in g * g:
 		if dist[i] > best and blocked[i] == 0:
 			var c := Vector2i(i % g, i / g)
-			if square_free(blocked, g, c, Tuning.MAP_GATE_CLEAR):
+			if gate_capable(blocked, g, c):
 				best = dist[i]
 				gate = c
 
@@ -202,6 +210,14 @@ static func _try_layout(rng: RandomNumberGenerator, g: int) -> Dictionary:
 		"wide_path": best > 0 and wide[gate.y * g + gate.x] >= 0,
 		"free_connected": free_cells_connected(blocked, g, start),
 	}
+
+
+## Can cell `c` host the gate? Free footprint, and far enough off the border.
+static func gate_capable(blocked: PackedByteArray, g: int, c: Vector2i) -> bool:
+	var m := Tuning.MAP_GATE_EDGE_MARGIN
+	if c.x < m or c.y < m or c.x >= g - m or c.y >= g - m:
+		return false
+	return square_free(blocked, g, c, Tuning.MAP_GATE_CLEAR)
 
 
 static func _may_block(c: Vector2i, g: int, start: Vector2i) -> bool:
