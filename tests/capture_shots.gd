@@ -92,6 +92,7 @@ func _shoot_play() -> void:
 	var player: Player = play.get_player()
 	player.max_hp = 1.0e6  # posing, not playing: don't die mid-shot
 	player.heal(1.0e6)
+	player.xp_to_level = 1 << 30  # ...and don't level up (white flash) mid-shot
 	RunState.run_time = 95.0
 
 	# 03: next to the rockiest open cell, enemies converging from all sides.

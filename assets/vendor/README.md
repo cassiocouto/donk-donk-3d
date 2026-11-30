@@ -35,8 +35,8 @@ Licence: `quaternius/LICENSE.txt`.
 | `quaternius/trees/pine_a.glb` | Pine | <https://poly.pizza/m/igSu0cPoBz> |
 | `quaternius/trees/pine_b.glb` | Pine | <https://poly.pizza/m/79gmlLnweB> |
 | `quaternius/dressing/grass_a.glb` | Grass | <https://poly.pizza/m/Db4UVcNWnF> |
-| `quaternius/dressing/grass_b.glb` | Grass | <https://poly.pizza/m/vUJjrRsFp4> |
-| `quaternius/dressing/grass_c.glb` | Grass | <https://poly.pizza/m/GyDYqHAByU> |
+| `quaternius/dressing/fern.glb` | Fern | <https://poly.pizza/m/jqcanvH7D6> |
+| `quaternius/dressing/grass_wispy.glb` | Grass Wispy | <https://poly.pizza/m/Msr9zx66VU> |
 | `quaternius/dressing/clover.glb` | Clover | <https://poly.pizza/m/IQ9NVyVpUw> |
 | `quaternius/dressing/flowers.glb` | Flower Group | <https://poly.pizza/m/hfPzQAedOe> |
 | `quaternius/dressing/mushroom.glb` | Mushroom | <https://poly.pizza/m/db1tjMhmiA> |

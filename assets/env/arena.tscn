@@ -1,87 +1,34 @@
 [gd_scene format=3]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_t5ipq"]
-albedo_color = Color(0.14117648, 0.10980392, 0.1882353, 1)
-metallic_specular = 0.15
-roughness = 0.9
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_t5ipq"]
+sky_top_color = Color(0.30980393, 0.5254902, 0.7882353, 1)
+sky_horizon_color = Color(0.7372549, 0.8392157, 0.9098039, 1)
+ground_bottom_color = Color(0.23137255, 0.2901961, 0.22745098, 1)
+ground_horizon_color = Color(0.6627451, 0.7607843, 0.7058824, 1)
+sun_angle_max = 20.0
 
-[sub_resource type="BoxMesh" id="BoxMesh_kq7g7"]
-size = Vector3(1800, 30, 8)
+[sub_resource type="Sky" id="Sky_kq7g7"]
+sky_material = SubResource("ProceduralSkyMaterial_t5ipq")
 
-[sub_resource type="BoxMesh" id="BoxMesh_mxatj"]
-size = Vector3(1800, 30, 8)
-
-[sub_resource type="BoxMesh" id="BoxMesh_ociha"]
-size = Vector3(8, 30, 1800)
-
-[sub_resource type="BoxMesh" id="BoxMesh_g7ivm"]
-size = Vector3(8, 30, 1800)
-
-[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_my7eg"]
-sky_top_color = Color(0.078431375, 0.08627451, 0.21176471, 1)
-sky_horizon_color = Color(0.22745098, 0.20784314, 0.3764706, 1)
-ground_bottom_color = Color(0.07058824, 0.0627451, 0.12156863, 1)
-ground_horizon_color = Color(0.17254902, 0.14901961, 0.27450982, 1)
-
-[sub_resource type="Sky" id="Sky_h8y3y"]
-sky_material = SubResource("ProceduralSkyMaterial_my7eg")
-
-[sub_resource type="Environment" id="Environment_sldaw"]
+[sub_resource type="Environment" id="Environment_mxatj"]
 background_mode = 2
-sky = SubResource("Sky_h8y3y")
+sky = SubResource("Sky_kq7g7")
 ambient_light_source = 2
-ambient_light_color = Color(0.3372549, 0.35686275, 0.5019608, 1)
-ambient_light_energy = 0.72
+ambient_light_color = Color(0.68235296, 0.73333335, 0.8392157, 1)
+ambient_light_energy = 0.5
 tonemap_mode = 2
 fog_enabled = true
-fog_light_color = Color(0.101960786, 0.09411765, 0.1882353, 1)
-fog_density = 0.0007
+fog_light_color = Color(0.76862746, 0.84705883, 0.9019608, 1)
+fog_density = 0.00012
+fog_sky_affect = 0.0
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_qf20q"]
-albedo_color = Color(0.9098039, 0.9254902, 1, 1)
-metallic_specular = 0.15
-roughness = 0.9
-emission_enabled = true
-emission = Color(0.9098039, 0.9254902, 1, 1)
-emission_energy_multiplier = 2.0
+[node name="Arena" type="Node3D" unique_id=127068765]
 
-[sub_resource type="SphereMesh" id="SphereMesh_wjouo"]
-radius = 70.0
-height = 140.0
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=768550466]
+environment = SubResource("Environment_mxatj")
 
-[node name="Arena" type="Node3D" unique_id=369414170]
-
-[node name="Wall0" type="MeshInstance3D" parent="." unique_id=1849297634]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 15, -900)
-material_override = SubResource("StandardMaterial3D_t5ipq")
-mesh = SubResource("BoxMesh_kq7g7")
-
-[node name="Wall1" type="MeshInstance3D" parent="." unique_id=1480265118]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 15, 900)
-material_override = SubResource("StandardMaterial3D_t5ipq")
-mesh = SubResource("BoxMesh_mxatj")
-
-[node name="Wall2" type="MeshInstance3D" parent="." unique_id=1509151308]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -900, 15, 0)
-material_override = SubResource("StandardMaterial3D_t5ipq")
-mesh = SubResource("BoxMesh_ociha")
-
-[node name="Wall3" type="MeshInstance3D" parent="." unique_id=1534146370]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 900, 15, 0)
-material_override = SubResource("StandardMaterial3D_t5ipq")
-mesh = SubResource("BoxMesh_g7ivm")
-
-[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1181006277]
-environment = SubResource("Environment_sldaw")
-
-[node name="Moonlight" type="DirectionalLight3D" parent="." unique_id=800613001]
-transform = Transform3D(0.76604444, 0.5065235, -0.39573956, 0, 0.6156615, 0.7880107, 0.6427876, -0.6036512, 0.47162408, 0, 0, 0)
-light_color = Color(0.7372549, 0.7764706, 0.93333334, 1)
-light_energy = 1.45
+[node name="Sunlight" type="DirectionalLight3D" parent="." unique_id=1092212975]
+transform = Transform3D(0.7880108, 0.4575257, -0.41195792, 0, 0.66913056, 0.74314487, 0.6156615, -0.58560616, 0.5272821, 0, 0, 0)
+light_color = Color(1, 0.9411765, 0.83137256, 1)
+light_energy = 1.05
 shadow_enabled = true
-
-[node name="Moon" type="MeshInstance3D" parent="." unique_id=2032564965]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -500, 620, -900)
-material_override = SubResource("StandardMaterial3D_qf20q")
-cast_shadow = 0
-mesh = SubResource("SphereMesh_wjouo")

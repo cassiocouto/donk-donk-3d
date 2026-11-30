@@ -18,7 +18,9 @@ class_name MapGen
 ## `Tuning.MAP_MIN_PATH_WIDTH` cells wide. Layouts failing that are re-rolled.
 ##
 ## Output per variant `i` (see `src/data/maps.gd`):
-##   assets/env/terrain_<i>.tscn  — visual mesh (vertex-coloured) + scattered props
+##   assets/env/terrain_<i>.tscn  — ground mesh (+ apron) and ScatterFields:
+##       Obstacles (one per blocked cell), Border (forest ring), Dressing (grass)
+##   assets/env/terrain_material.tres — the shared ground shader material
 ##   assets/env/terrain_<i>.tres  — TerrainData (sampleable heightmap)
 ##
 ## GPU-free (no rendering): pure math + SurfaceTool + ResourceSaver, so it runs
@@ -26,6 +28,8 @@ class_name MapGen
 
 const ENV_DIR := "res://assets/env/"
 const PROPS_DIR := "res://assets/props/"
+const GROUND_SHADER := "res://src/shaders/terrain.gdshader"
+const GROUND_MATERIAL := ENV_DIR + "terrain_material.tres"
 
 const GRID := 64            # cells per side (65x65 vertices)
 const MAX_SLOPE_DEG := 30.0 # steepest walkable slope between adjacent vertices
@@ -37,6 +41,7 @@ const SLOPE_PASSES := 600   # max relaxation passes (breaks early on convergence
 ## Callable(String) for progress lines.
 static func generate_all() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(ENV_DIR))
+	_build_ground_material()
 	for i in Maps.COUNT:
 		var data := generate(1000 + i * 101, Maps.tier_of(i))
 		_build_scene(i, data)
@@ -438,44 +443,50 @@ static func _neighbours(x: int, z: int, n: int) -> Array[int]:
 # Visual mesh + scene
 # ---------------------------------------------------------------------------
 
-static func _color_for(t: float) -> Color:
-	# valley green -> grass -> rock -> pale peak (kept bright enough to read at night)
-	var valley := Color("#3c6b47")
-	var grass := Color("#5aa066")
-	var rock := Color("#7c7a70")
-	var snow := Color("#aeb6c4")
-	if t < 0.34:
-		return valley.lerp(grass, t / 0.34)
-	elif t < 0.7:
-		return grass.lerp(rock, (t - 0.34) / 0.36)
-	return rock.lerp(snow, (t - 0.7) / 0.3)
+## The shared ground material (assets/env/terrain_material.tres): the
+## stylised terrain shader plus a tileable noise for its patches.
+static func _build_ground_material() -> void:
+	var noise := FastNoiseLite.new()
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	noise.frequency = 0.012
+	noise.fractal_octaves = 3
+	noise.seed = 4242
+	var tex := NoiseTexture2D.new()
+	tex.width = 256
+	tex.height = 256
+	tex.seamless = true
+	tex.noise = noise
+	var mat := ShaderMaterial.new()
+	mat.shader = load(GROUND_SHADER)
+	mat.set_shader_parameter("noise", tex)
+	ResourceSaver.save(mat, GROUND_MATERIAL)
 
 
+## The ground mesh: one flat-shaded quad pair per cell, plus an APRON of
+## `Tuning.MAP_APRON_CELLS` cells beyond the playable grid at the (flat) border
+## height, so the camera sees forest floor past the edge instead of the void.
 static func _build_mesh(data: TerrainData) -> ArrayMesh:
 	var n := data.verts_per_side()
-	var span := data.max_height - data.min_height
-	if span < 0.001:
-		span = 1.0
+	var a := Tuning.MAP_APRON_CELLS
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 
 	var vpos := func(x: int, z: int) -> Vector3:
+		var hx := clampi(x, 0, n - 1)
+		var hz := clampi(z, 0, n - 1)
 		return Vector3(
 			data.origin.x + x * data.cell_size,
-			data.heights[z * n + x],
+			data.heights[hz * n + hx],
 			data.origin.y + z * data.cell_size)
-	var vcol := func(x: int, z: int) -> Color:
-		return _color_for((data.heights[z * n + x] - data.min_height) / span)
 
-	for z in data.grid_size:
-		for x in data.grid_size:
+	for z in range(-a, data.grid_size + a):
+		for x in range(-a, data.grid_size + a):
 			# Two triangles per quad. Winding chosen so generated normals point
 			# up (Godot front faces are clockwise) — otherwise the ground renders
 			# unlit.
 			for tri in [[Vector2i(x, z), Vector2i(x + 1, z), Vector2i(x, z + 1)],
 					[Vector2i(x + 1, z), Vector2i(x + 1, z + 1), Vector2i(x, z + 1)]]:
 				for p in tri:
-					st.set_color(vcol.call(p.x, p.y))
 					st.add_vertex(vpos.call(p.x, p.y))
 	st.generate_normals()  # per-face (flat) — matches the low-poly look
 	return st.commit()
@@ -488,49 +499,14 @@ static func _build_scene(index: int, data: TerrainData) -> void:
 	var mi := MeshInstance3D.new()
 	mi.name = "Mesh"
 	mi.mesh = _build_mesh(data)
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 1.0
-	mat.metallic = 0.0
-	mi.material_override = mat
+	mi.material_override = load(GROUND_MATERIAL)
 	_add(mi, root, root)
 
-	_build_boulders(index, data, root)
-
-	# Scatter decorative props on FREE cells, away from the start and gate zones
-	# (deterministic per variant). Boulder-looking rocks are left out so a
-	# walk-through prop is never mistaken for an obstacle.
-	var props := Node3D.new()
-	props.name = "Props"
-	_add(props, root, root)
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 4000 + index * 131
-	var scenes := [
-		load(PROPS_DIR + "tree.tscn"),
-		load(PROPS_DIR + "crystal.tscn"),
-	]
-	var lim := Tuning.ARENA_HALF_SIZE - EDGE_MARGIN * 0.5
-	var start_w := data.cell_center(data.start_cell)
-	var gate_w := data.cell_center(data.gate_cell)
-	var keep_out := Tuning.MAP_START_CLEAR * data.cell_size
-	for p in 46:
-		var scene: PackedScene = scenes[rng.randi() % scenes.size()]
-		if scene == null:
-			continue
-		var pos := Vector2.ZERO
-		for _try in 64:
-			pos = Vector2(rng.randf_range(-lim, lim), rng.randf_range(-lim, lim))
-			if pos.distance_to(start_w) > keep_out \
-					and pos.distance_to(gate_w) > Tuning.GATE_RADIUS * 1.3 \
-					and not data.circle_blocked(pos, data.cell_size * 0.5):
-				break
-		var inst := scene.instantiate()
-		inst.position = Vector3(pos.x, data.height_at(pos.x, pos.y), pos.y)
-		inst.rotation.y = rng.randf_range(0.0, TAU)
-		var s := rng.randf_range(0.7, 1.3)
-		inst.scale = Vector3(s, s, s)
-		props.add_child(inst)
-		inst.owner = root
+	rng.seed = 7000 + index * 59
+	_build_obstacles(data, root, rng)
+	_build_border(data, root, rng)
+	_build_dressing(data, root, rng)
 
 	var packed := PackedScene.new()
 	if packed.pack(root) == OK:
@@ -538,58 +514,142 @@ static func _build_scene(index: int, data: TerrainData) -> void:
 	root.free()
 
 
-## One boulder per blocked cell, drawn as a single MultiMesh (one draw call for
-## hundreds of rocks). The mesh comes from the generated placeholder
-## `assets/props/boulder.tscn` (its "Mesh" node), so real art can replace it at
-## that path. Each boulder sits at the LOWEST corner of its cell so it never
-## floats on a slope. The transforms are stored on the BoulderField node, not in
-## the MultiMesh: the headless dummy renderer drops MultiMesh instance data.
-static func _build_boulders(index: int, data: TerrainData, root: Node3D) -> void:
-	var mesh: Mesh = null
-	var scene: PackedScene = load(PROPS_DIR + "boulder.tscn")
-	if scene:
-		var inst := scene.instantiate()
-		var mi := inst.get_node_or_null("Mesh") as MeshInstance3D
-		if mi:
-			mesh = mi.mesh
-			if mi.material_override and mesh:
-				mesh = mesh.duplicate()
-				mesh.surface_set_material(0, mi.material_override)
-		inst.free()
-	if mesh == null:
-		var box := BoxMesh.new()
-		box.size = Vector3(data.cell_size, data.cell_size, data.cell_size)
-		mesh = box
-
-	var cells: Array[Vector2i] = []
-	for i in data.cell_count():
-		if data.blocked.size() > i and data.blocked[i] != 0:
-			cells.append(data.index_cell(i))
-
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = mesh
-	mm.instance_count = cells.size()
-	var transforms: Array[Transform3D] = []
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7000 + index * 59
+## One obstacle per blocked cell (rocks and the odd pine, from
+## `ArtManifest.OBSTACLES`; the generated boulder placeholder if that's empty),
+## standing at the LOWEST corner of its cell so it never floats on a slope.
+static func _build_obstacles(data: TerrainData, root: Node3D, rng: RandomNumberGenerator) -> void:
+	var variants: Array = ArtManifest.OBSTACLES
+	if variants.is_empty():
+		variants = [{"source": PROPS_DIR + "boulder.tscn", "weight": 1.0, "fit": "foot",
+			"size": 1.0}]
 	var n := data.verts_per_side()
-	for k in cells.size():
-		var c := cells[k]
+	var placements: Array = []
+	for i in data.cell_count():
+		if data.blocked.size() <= i or data.blocked[i] == 0:
+			continue
+		var c := data.index_cell(i)
 		var low := minf(
 			minf(data.heights[c.y * n + c.x], data.heights[c.y * n + c.x + 1]),
 			minf(data.heights[(c.y + 1) * n + c.x], data.heights[(c.y + 1) * n + c.x + 1]))
 		var centre := data.cell_center(c)
-		var basis := Basis(Vector3.UP, rng.randf() * TAU)
-		var sxz := rng.randf_range(0.95, 1.2)
-		basis = basis.scaled(Vector3(sxz, rng.randf_range(0.75, 1.45), sxz))
-		transforms.append(Transform3D(basis, Vector3(centre.x, low, centre.y)))
+		var v := _pick(variants, rng)
+		var s := rng.randf_range(0.95, 1.15)
+		var sy := s * (rng.randf_range(0.85, 1.35) if variants[v].fit == "foot" else 1.0)
+		placements.append([v, Vector3(centre.x, low - Tuning.MAP_OBSTACLE_SINK, centre.y),
+			rng.randf() * TAU, Vector3(s, sy, s)])
+	_scatter(root, "Obstacles", variants, placements, data.cell_size)
 
-	var field := BoulderField.new()
-	field.name = "Boulders"
-	field.multimesh = mm
-	field.transforms = transforms
-	_add(field, root, root)
+
+## The closed border: `Tuning.MAP_BORDER_RINGS` rings of trees on the apron,
+## just outside the playable grid, thinning out with distance.
+static func _build_border(data: TerrainData, root: Node3D, rng: RandomNumberGenerator) -> void:
+	var variants: Array = ArtManifest.BORDER
+	if variants.is_empty():
+		return
+	var g := data.grid_size
+	var placements: Array = []
+	for r in range(1, Tuning.MAP_BORDER_RINGS + 1):
+		var keep := 1.0 - (r - 1) * Tuning.MAP_BORDER_THINNING
+		for z in range(-r, g + r):
+			for x in range(-r, g + r):
+				if x != -r and x != g - 1 + r and z != -r and z != g - 1 + r:
+					continue  # not on ring r
+				var c := Vector2i(x, z)
+				if rng.randf() > keep:
+					continue
+				var p := data.cell_center(c) + Vector2(rng.randf_range(-0.3, 0.3),
+					rng.randf_range(-0.3, 0.3)) * data.cell_size
+				var s := rng.randf_range(0.85, 1.2)
+				placements.append([_pick(variants, rng),
+					Vector3(p.x, data.height_at(p.x, p.y) - 2.0, p.y), rng.randf() * TAU,
+					Vector3(s, s, s)])
+	_scatter(root, "Border", variants, placements, data.cell_size)
+
+
+## Walk-through ground cover on free cells (grass, clover, flowers,
+## mushrooms), kept off the gate ring so the ring stays readable.
+static func _build_dressing(data: TerrainData, root: Node3D, rng: RandomNumberGenerator) -> void:
+	var variants: Array = ArtManifest.DRESSING
+	if variants.is_empty():
+		return
+	var gate_w := data.cell_center(data.gate_cell)
+	var placements: Array = []
+	for i in data.cell_count():
+		if data.blocked.size() > i and data.blocked[i] != 0:
+			continue
+		var c := data.index_cell(i)
+		var count := 0
+		var roll := rng.randf()
+		if roll < Tuning.MAP_DRESSING_PER_CELL * 0.35:
+			count = 2
+		elif roll < Tuning.MAP_DRESSING_PER_CELL:
+			count = 1
+		for _k in count:
+			var p := data.cell_center(c) + Vector2(rng.randf_range(-0.45, 0.45),
+				rng.randf_range(-0.45, 0.45)) * data.cell_size
+			if p.distance_to(gate_w) < Tuning.GATE_RADIUS * 1.15:
+				continue
+			var s := rng.randf_range(0.8, 1.25)
+			placements.append([_pick(variants, rng),
+				Vector3(p.x, data.height_at(p.x, p.y), p.y), rng.randf() * TAU,
+				Vector3(s, s, s)])
+	_scatter(root, "Dressing", variants, placements, data.cell_size)
+
+
+## Weighted pick of a variant index.
+static func _pick(variants: Array, rng: RandomNumberGenerator) -> int:
+	var total := 0.0
+	for v in variants:
+		total += float(v.weight)
+	var r := rng.randf() * total
+	for i in variants.size():
+		r -= float(variants[i].weight)
+		if r <= 0.0:
+			return i
+	return variants.size() - 1
+
+
+## Bake `placements` ([variant index, anchor, yaw, scale]) into ScatterFields
+## under a `group` node: one field per (variant, mesh of that variant). Each
+## variant is fitted once (`ArtFit`: footprint or height in cells), centred on
+## its anchor, feet on the ground.
+static func _scatter(root: Node3D, group: String, variants: Array, placements: Array,
+		cell: float) -> void:
+	var node := Node3D.new()
+	node.name = group
+	_add(node, root, root)
+	var fits: Array = []
+	for v in variants:
+		var scene: PackedScene = load(v.source)
+		var inst := scene.instantiate()
+		var box := ArtFit.aabb_of(inst)
+		var fit := ArtFit.ground_transform(box, ArtFit.scale_for(box, v.fit, v.size * cell), 0.0)
+		var locals: Array = []
+		for pair in ArtFit.meshes_of(inst):
+			locals.append(pair[1])
+		inst.free()
+		fits.append({"fit": fit, "locals": locals})
+	var fields := {}  # "v:k" -> ScatterField
+	for p in placements:
+		var vi: int = p[0]
+		var place := Transform3D(Basis(Vector3.UP, p[2]).scaled(p[3]), p[1])
+		var locals: Array = fits[vi].locals
+		for k in locals.size():
+			var key := "%d:%d" % [vi, k]
+			if not fields.has(key):
+				var f := ScatterField.new()
+				f.name = "%s_%d" % [String(variants[vi].source).get_file().get_basename(), k]
+				f.source = variants[vi].source
+				f.mesh_index = k
+				f.sway = float(variants[vi].get("sway", 0.0))
+				fields[key] = f
+			var field: ScatterField = fields[key]
+			field.transforms.append(place * fits[vi].fit * (locals[k] as Transform3D))
+			field.anchors.append(p[1])
+	var keys := fields.keys()
+	keys.sort()
+	for key in keys:
+		_add(fields[key], node, root)
 
 
 static func _add(child: Node, parent: Node, owner: Node) -> void:

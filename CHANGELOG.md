@@ -29,10 +29,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `tools/render_portraits.tscn`, needs a GL context; committed PNGs).
 - Release builds offer only finished fighters (`CharacterDef.finished`); the
   placeholder ones stay available in debug builds.
+- **One complete scenario — the forest**: a stylised ground shader (grass
+  patches, bare dirt, rock on steep faces), real rocks and pines as the
+  obstacles on blocked cells, a **closed border** (an apron of ground past the
+  edge and three rings of forest, so the camera never shows the void), grass,
+  ferns, clover, flowers and mushrooms that sway in the wind, a bright
+  afternoon sky with a warm sun and light haze, and pollen/leaves drifting
+  around the player.
 - `tests/smoke_art`: every stable asset path loads and every role maps to a
   real clip; no orphan vendored files; every pack ships its licence.
 
 ### Changed
+- `BoulderField` became **`ScatterField`**: one MultiMesh per mesh of a
+  vendored model (rocks, trees, ground cover), built at runtime from the source
+  model so terrain scenes never copy meshes. Stage tints now shift the ground
+  fully and the scattered models part-way.
+- The arena lost its walls (the forest border closes it) and its night sky.
 - Credits list the art packs (CREDITS.md and the in-game screen).
 
 ## [0.3.0] - 2026-11-30

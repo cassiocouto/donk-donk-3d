@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c4aiq4wciqpb8"
-path="res://.godot/imported/grass_c_Atlas.png-2b9d053ec335b241ce26def909b8a4cb.ctex"
+uid="uid://ddft5vvfgfgmv"
+path="res://.godot/imported/grass_wispy_Grass.png-54702b850cc1a35c6c6e9e35ac2ff184.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "b6b1d5843eb67973aacf764f46d2f25b"
+"md5": "c140038d5dd43b86d212442f70ad5d7f"
 }
 
 [deps]
 
-source_file="res://assets/vendor/quaternius/dressing/grass_c_Atlas.png"
-dest_files=["res://.godot/imported/grass_c_Atlas.png-2b9d053ec335b241ce26def909b8a4cb.ctex"]
+source_file="res://assets/vendor/quaternius/dressing/grass_wispy_Grass.png"
+dest_files=["res://.godot/imported/grass_wispy_Grass.png-54702b850cc1a35c6c6e9e35ac2ff184.ctex"]
 
 [params]
 

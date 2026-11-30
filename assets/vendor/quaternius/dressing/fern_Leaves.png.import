@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://i2l6fhcgoipc"
-path="res://.godot/imported/grass_b_Grass.png-5189f533fb66fe383b4a503bb85301f9.ctex"
+uid="uid://de4013n06kkgl"
+path="res://.godot/imported/fern_Leaves.png-6d88f895e1a47858e57972c7cf0fde7f.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "c140038d5dd43b86d212442f70ad5d7f"
+"md5": "11857c379298fad10da2810250c8c371"
 }
 
 [deps]
 
-source_file="res://assets/vendor/quaternius/dressing/grass_b_Grass.png"
-dest_files=["res://.godot/imported/grass_b_Grass.png-5189f533fb66fe383b4a503bb85301f9.ctex"]
+source_file="res://assets/vendor/quaternius/dressing/fern_Leaves.png"
+dest_files=["res://.godot/imported/fern_Leaves.png-6d88f895e1a47858e57972c7cf0fde7f.ctex"]
 
 [params]
 

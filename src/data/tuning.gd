@@ -136,6 +136,19 @@ const MAP_GATE_EDGE_MARGIN := 9      # gate cell keeps this many cells off the b
 const MAP_MIN_PATH_WIDTH := 3        # start->gate path must be this many cells wide
 const MAP_GEN_RETRIES := 16          # re-roll layouts that fail verification
 const MAP_GATE_PAD_FALLOFF := 3.0    # cells of blend around the flattened gate pad
+# Map art (tools/map_gen.gd + tools/art_manifest.gd)
+const MAP_APRON_CELLS := 14          # ground drawn past the playable edge
+const MAP_BORDER_RINGS := 3          # rings of border trees outside the grid
+const MAP_BORDER_THINNING := 0.2     # each ring keeps this much less
+const MAP_OBSTACLE_SINK := 3.0       # obstacles sink a little into slopes
+const MAP_DRESSING_PER_CELL := 0.5   # chance a free cell gets ground cover
+# Ambient pollen/leaves around the player (src/entities/ambient_life.gd)
+const AMBIENT_PARTICLES := 70
+const AMBIENT_LIFETIME := 9.0
+const AMBIENT_BOX := Vector3(420, 60, 320)   # half-extents around the player
+# Wind sway of ground cover (src/shaders/sway.gdshader)
+const SWAY_STRENGTH := 0.12          # bend per unit of model height
+const SWAY_SPEED := 1.6
 
 # --- Stage gate ------------------------------------------------------------
 ## World radius of the gate zone (charging + closing only count inside it).
@@ -166,6 +179,8 @@ const STAGE_BANNER_TIME := 2.5  # seconds the "Stage N" banner stays up
 const STAGE_FADE_TIME := 0.6    # fade-in from black after the door closes
 ## Per-stage ground tint (multiplies the terrain's vertex colours and the
 ## boulders), cycling: stage 1 = first entry. Keeps stage 4 from looking like 1.
+## How much of the stage tint the scattered models take (the ground takes all).
+const STAGE_TINT_PROPS := 0.6
 const STAGE_TINTS: Array[Color] = [
 	Color(1.0, 1.0, 1.0),     # untouched green
 	Color(1.12, 0.92, 0.66),  # autumn

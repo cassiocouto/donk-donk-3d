@@ -22,6 +22,8 @@ var director: StageDirector
 var spawner: Spawner
 ## First-run hints; null once the tutorial is done (see SaveState).
 var tutorial: Tutorial
+## Drifting pollen/leaves around the player (decoration).
+var ambient: AmbientLife
 
 var _world: Node3D
 var _crowd: Crowd = Crowd.new()
@@ -120,6 +122,11 @@ func _build_world() -> void:
 	_player.xp_changed.connect(func(xp, tl, lv): _hud.set_xp(xp, tl, lv))
 	_player.leveled_up.connect(_on_leveled_up)
 	_player.died.connect(_on_player_died)
+
+	ambient = AmbientLife.new()
+	ambient.name = "AmbientLife"
+	ambient.target = _player
+	_world.add_child(ambient)
 
 	_camera = Camera3D.new()
 	_camera.fov = 50.0

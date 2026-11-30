@@ -79,16 +79,35 @@ func _verify_variant(i: int) -> void:
 		var inst := scene.instantiate()
 		ok_scene = inst.get_node_or_null("Mesh") != null
 		# Check the saved transforms, not the MultiMesh buffer: the headless
-		# dummy renderer drops MultiMesh instance data (BoulderField restores
+		# dummy renderer drops MultiMesh instance data (ScatterField restores
 		# it at runtime), which once shipped maps with invisible boulders.
-		var boulders := inst.get_node_or_null("Boulders") as BoulderField
+		var obstacles := inst.get_node_or_null("Obstacles")
 		var nb := _count_blocked(data)
-		_check("variant %d one boulder transform per blocked cell" % i, boulders != null
-			and boulders.transforms.size() == nb and boulders.multimesh.instance_count == nb)
-		if boulders and boulders.transforms.size() > 0:
-			var o := boulders.transforms[0].origin
-			_check("variant %d boulders sit on blocked cells" % i,
-				data.is_blocked_at(o.x, o.z))
+		var placed := 0
+		var off_cell := 0
+		if obstacles:
+			for f in obstacles.get_children():
+				var field := f as ScatterField
+				if field == null or field.mesh_index != 0:
+					continue  # count each model once (its first mesh)
+				placed += field.transforms.size()
+				for a in field.anchors:
+					if not data.is_blocked_at(a.x, a.z):
+						off_cell += 1
+		_check("variant %d one obstacle per blocked cell (%d/%d)" % [i, placed, nb],
+			placed == nb)
+		_check("variant %d obstacles stand on blocked cells" % i, off_cell == 0)
+		var border := inst.get_node_or_null("Border")
+		var inside := 0
+		var trees := 0
+		if border:
+			for f in border.get_children():
+				for a in (f as ScatterField).anchors:
+					trees += 1
+					if absf(a.x) < Tuning.ARENA_HALF_SIZE and absf(a.z) < Tuning.ARENA_HALF_SIZE:
+						inside += 1
+		_check("variant %d border forest stays outside the arena (%d trees)" % [i, trees],
+			trees > 0 and inside == 0)
 		inst.free()
 	_check("variant %d scene instantiates" % i, ok_scene)
 

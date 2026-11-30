@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://b72elvsd1lya1"
-path="res://.godot/imported/grass_c.glb-a335b6bf0c4dcfd6ed17c626479d7649.scn"
+uid="uid://lbussch5uiwc"
+path="res://.godot/imported/fern.glb-e9c6b6f8e24ae4b1bfd9f3ec57d212bd.scn"
 
 [deps]
 
-source_file="res://assets/vendor/quaternius/dressing/grass_c.glb"
-dest_files=["res://.godot/imported/grass_c.glb-a335b6bf0c4dcfd6ed17c626479d7649.scn"]
+source_file="res://assets/vendor/quaternius/dressing/fern.glb"
+dest_files=["res://.godot/imported/fern.glb-e9c6b6f8e24ae4b1bfd9f3ec57d212bd.scn"]
 
 [params]
 

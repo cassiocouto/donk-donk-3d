@@ -1,6 +1,7 @@
 extends RefCounted
 class_name ArtFit
-## Sizing helpers the generators share to fit vendored models to world units.
+## Sizing helpers to fit vendored models to world units (the generators fit
+## models with them; ScatterField reads the same mesh order at runtime).
 ## GPU-free: works from mesh AABBs only, so it runs headless in CI.
 
 

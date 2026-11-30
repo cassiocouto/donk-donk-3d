@@ -41,6 +41,8 @@ func _run() -> void:
 		and player.max_hp == donk.max_hp and player.move_speed == donk.move_speed
 		and player.weapon() == "bolts" and player.sparks == null)
 	_check("hud built", play._hud != null)
+	_check("ambient pollen drifts around the player", play.ambient != null
+		and play.ambient.particle_count() == Tuning.AMBIENT_PARTICLES)
 	_check("first run starts the tutorial", play.tutorial != null
 		and play._hud.tip_text() == Glyphs.t("tut.move"))
 

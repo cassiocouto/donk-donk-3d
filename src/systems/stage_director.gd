@@ -69,20 +69,24 @@ func load_stage(idx: int) -> void:
 	stage_started.emit(RunState.stage)
 
 
-## Tint the ground and boulders for this stage (multiplies their colours).
-## Materials are duplicated so the saved terrain resources stay untouched.
+## Tint the ground fully and the scattered models (rocks, trees, grass) part
+## way, so each stage reads differently. Materials are duplicated so the saved
+## terrain resources stay untouched.
 func _apply_tint(tint: Color) -> void:
 	var ground := _terrain_node.get_node_or_null("Mesh") as MeshInstance3D
-	if ground and ground.material_override is StandardMaterial3D:
+	if ground and ground.material_override is ShaderMaterial:
+		var m := ground.material_override.duplicate() as ShaderMaterial
+		m.set_shader_parameter("tint", tint)
+		ground.material_override = m
+	elif ground and ground.material_override is StandardMaterial3D:
 		var m := ground.material_override.duplicate() as StandardMaterial3D
 		m.albedo_color = tint
 		ground.material_override = m
-	var rocks := _terrain_node.get_node_or_null("Boulders") as GeometryInstance3D
-	var mm := (rocks as MultiMeshInstance3D).multimesh if rocks else null
-	if mm and mm.mesh and mm.mesh.surface_get_material(0) is StandardMaterial3D:
-		var bm := mm.mesh.surface_get_material(0).duplicate() as StandardMaterial3D
-		bm.albedo_color = bm.albedo_color * tint
-		rocks.material_override = bm
+	if tint.is_equal_approx(Color.WHITE):
+		return
+	var soft := Color.WHITE.lerp(tint, Tuning.STAGE_TINT_PROPS)
+	for f in _terrain_node.find_children("*", "ScatterField", true, false):
+		(f as ScatterField).apply_tint(soft)
 
 
 func _unload() -> void:

@@ -81,13 +81,13 @@ const BORDER := [
 ## Walk-through ground cover on free cells. `size` is the height in cells;
 ## `sway` > 0 bends it in the wind (vertex shader, scaled by height).
 const DRESSING := [
-	{"source": Q + "dressing/grass_a.glb", "weight": 4.0, "fit": "height", "size": 0.30, "sway": 1.0},
-	{"source": Q + "dressing/grass_b.glb", "weight": 3.0, "fit": "height", "size": 0.35, "sway": 1.0},
-	{"source": Q + "dressing/grass_c.glb", "weight": 3.0, "fit": "height", "size": 0.30, "sway": 1.0},
-	{"source": Q + "dressing/clover.glb", "weight": 1.5, "fit": "height", "size": 0.22, "sway": 0.6},
-	{"source": Q + "dressing/flowers.glb", "weight": 1.0, "fit": "height", "size": 0.35, "sway": 0.8},
-	{"source": Q + "dressing/mushroom.glb", "weight": 0.6, "fit": "height", "size": 0.16, "sway": 0.0},
-	{"source": Q + "dressing/bush.glb", "weight": 0.8, "fit": "height", "size": 0.45, "sway": 0.3},
+	{"source": Q + "dressing/grass_a.glb", "weight": 3.0, "fit": "height", "size": 0.5, "sway": 1.0},
+	{"source": Q + "dressing/grass_wispy.glb", "weight": 2.0, "fit": "height", "size": 0.5, "sway": 1.0},
+	{"source": Q + "dressing/fern.glb", "weight": 1.2, "fit": "height", "size": 0.45, "sway": 0.5},
+	{"source": Q + "dressing/clover.glb", "weight": 1.5, "fit": "height", "size": 0.35, "sway": 0.6},
+	{"source": Q + "dressing/flowers.glb", "weight": 1.0, "fit": "height", "size": 0.5, "sway": 0.8},
+	{"source": Q + "dressing/mushroom.glb", "weight": 0.6, "fit": "height", "size": 0.25, "sway": 0.0},
+	{"source": Q + "dressing/bush.glb", "weight": 0.8, "fit": "height", "size": 0.7, "sway": 0.3},
 ]
 
 ## Ruins dressing around the gate (walk-through stubs at the ring's edge).

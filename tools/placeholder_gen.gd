@@ -698,70 +698,43 @@ static func _build_beam() -> void:
 static func _build_arena() -> void:
 	var root := Node3D.new()
 	root.name = "Arena"
+	# No walls: each terrain scene closes its own border with a forest ring
+	# (tools/map_gen.gd), and movement is clamped to the arena in code.
 
-	var half := Tuning.ARENA_HALF_SIZE
-
-	# Boundary walls (subtle dark border)
-	var wall_mat := _mat(Color("#241c30"))
-	var wall_h := 30.0
-	var wall_t := 8.0
-	var walls := [
-		[Vector3(0, wall_h * 0.5, -half), Vector3(half * 2, wall_h, wall_t)],
-		[Vector3(0, wall_h * 0.5, half), Vector3(half * 2, wall_h, wall_t)],
-		[Vector3(-half, wall_h * 0.5, 0), Vector3(wall_t, wall_h, half * 2)],
-		[Vector3(half, wall_h * 0.5, 0), Vector3(wall_t, wall_h, half * 2)],
-	]
-	for i in walls.size():
-		var w := _box(walls[i][1], wall_mat)
-		w.name = "Wall%d" % i
-		w.position = walls[i][0]
-		_add(w, root, root)
-
-	# WorldEnvironment: night gradient sky + fog + ambient
+	# WorldEnvironment: a bright afternoon sky, soft ambient, light haze.
 	var we := WorldEnvironment.new()
 	we.name = "WorldEnvironment"
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
 	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color("#141636")
-	sky_mat.sky_horizon_color = Color("#3a3560")
-	sky_mat.ground_bottom_color = Color("#12101f")
-	sky_mat.ground_horizon_color = Color("#2c2646")
-	sky_mat.sun_angle_max = 30.0
+	sky_mat.sky_top_color = Color("#4f86c9")
+	sky_mat.sky_horizon_color = Color("#bcd6e8")
+	sky_mat.ground_bottom_color = Color("#3b4a3a")
+	sky_mat.ground_horizon_color = Color("#a9c2b4")
+	sky_mat.sun_angle_max = 20.0
 	sky.sky_material = sky_mat
 	env.sky = sky
-	# Explicit ambient (the sky alone is too dark to light the terrain relief).
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#565b80")
-	env.ambient_light_energy = 0.72
+	env.ambient_light_color = Color("#aebbd6")
+	env.ambient_light_energy = 0.5
 	env.fog_enabled = true
-	env.fog_light_color = Color("#1a1830")
-	env.fog_density = 0.0007
+	env.fog_light_color = Color("#c4d8e6")
+	# World units are ~1/15 m, so the density is tiny; more washes the arena out.
+	env.fog_density = 0.00012
+	env.fog_sky_affect = 0.0
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	we.environment = env
 	_add(we, root, root)
 
-	# Moonlight — bright enough that the terrain relief reads at night.
+	# Warm afternoon sun, low enough to rake the relief and cast long shadows.
 	var light := DirectionalLight3D.new()
-	light.name = "Moonlight"
-	light.rotation = Vector3(deg_to_rad(-52), deg_to_rad(-40), 0)
-	light.light_color = Color("#bcc6ee")
-	light.light_energy = 1.45
+	light.name = "Sunlight"
+	light.rotation = Vector3(deg_to_rad(-48), deg_to_rad(-38), 0)
+	light.light_color = Color("#fff0d4")
+	light.light_energy = 1.05
 	light.shadow_enabled = true
 	_add(light, root, root)
-
-	# Moon (emissive sphere far up)
-	var moon := MeshInstance3D.new()
-	moon.name = "Moon"
-	var ms := SphereMesh.new()
-	ms.radius = 70.0
-	ms.height = 140.0
-	moon.mesh = ms
-	moon.material_override = _mat(Color("#e8ecff"), 2.0, Color("#e8ecff"))
-	moon.position = Vector3(-500, 620, -900)
-	moon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_add(moon, root, root)
 
 	_save_scene(root, ENV_DIR + "arena.tscn")
 
