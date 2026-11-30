@@ -58,11 +58,17 @@ func _run() -> void:
 	target.hp = 5.0
 	target.speed = 0.0
 	play._enemies_root.add_child(target)
-	target.global_position = player.global_position + Vector3(0, 0, -60)
+	# Pick a direction with a clear line (boulders now stop shots).
+	var shot_dir := Vector3(0, 0, -1)
+	for d in [Vector3(0, 0, -1), Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(-1, 0, 0)]:
+		if play.has_line_of_sight(player.global_position, player.global_position + d * 80.0):
+			shot_dir = d
+			break
+	target.global_position = player.global_position + shot_dir * 60.0
 	await _frames(2)
 	var kills_pre_shot: int = play._kills
 	play.spawn_projectile(
-		player.global_position + Vector3(0, 8, 0), Vector3(0, 0, -1),
+		player.global_position + Vector3(0, 8, 0), shot_dir,
 		{"speed": 400.0, "damage": 50.0, "knockback": 0.0, "pierce": 0})
 	await _frames(20)
 	_check("projectile killed enemy", play._kills >= kills_pre_shot + 1)
@@ -111,6 +117,36 @@ func _run() -> void:
 		_check("player stopped by boulder", not inside
 			and terrain.cell_at(player.global_position.x, player.global_position.z) == wall)
 
+	# --- Boulders stop shots and hide enemies from the auto-aim ---
+	var sw := _boulder_between(terrain)
+	_check("found a boulder with free cells on both sides", sw[0].x >= 0)
+	if sw[0].x >= 0:
+		play.spawner.enabled = false
+		for e in play._enemies_root.get_children():
+			e.queue_free()
+		await _frames(1)
+		var near := terrain.cell_center(sw[0])
+		var far := terrain.cell_center(sw[1])
+		var hidden := Enemy.new()
+		hidden.game = play
+		hidden.hp = 1000.0
+		hidden.speed = 0.0
+		play._enemies_root.add_child(hidden)
+		hidden.global_position = Vector3(far.x, 0, far.y)
+		hidden.set_physics_process(false)
+		player.global_position = Vector3(near.x, 0, near.y)
+		_check("auto-aim ignores an enemy behind a boulder", player._nearest_enemy() == null)
+		var proj_count: int = play._projectiles_root.get_child_count()
+		play.spawn_projectile(Vector3(near.x, 8, near.y), Vector3(1, 0, 0),
+			{"speed": 400.0, "damage": 50.0, "knockback": 0.0, "pierce": 5})
+		await _frames(30)
+		_check("shot stopped by the boulder (%d -> %d shots, hp %.0f)" % [proj_count,
+			play._projectiles_root.get_child_count(), hidden.hp],
+			play._projectiles_root.get_child_count() == proj_count
+			and is_equal_approx(hidden.hp, 1000.0))
+		hidden.queue_free()
+		play.spawner.enabled = true
+
 	# --- Let the real loop run for a bit; assert no crash ---
 	await _frames(30)
 	_check("loop alive", is_instance_valid(play))
@@ -125,6 +161,21 @@ func _run() -> void:
 
 	print("SIM ", "PASS" if _fails.is_empty() else "FAIL " + str(_fails))
 	get_tree().quit(0 if _fails.is_empty() else 1)
+
+
+## [near, far]: free cells on one row with only boulders between them (1-3
+## cells), both within auto-aim range. [(-1,-1), (-1,-1)] if none.
+func _boulder_between(t: TerrainData) -> Array[Vector2i]:
+	for z in range(1, t.grid_size - 1):
+		for x in range(1, t.grid_size - 5):
+			var c := Vector2i(x, z)
+			if t.is_blocked_cell(c) or not t.is_blocked_cell(c + Vector2i(1, 0)):
+				continue
+			for k in range(2, 5):
+				var f := c + Vector2i(k, 0)
+				if not t.is_blocked_cell(f):
+					return [c, f]
+	return [Vector2i(-1, -1), Vector2i(-1, -1)]
 
 
 ## A free cell whose +X neighbour is a boulder (and whose own surroundings are

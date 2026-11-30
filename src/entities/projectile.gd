@@ -2,7 +2,7 @@ extends Area3D
 class_name Projectile
 ## Auto-attack projectile. Travels in a straight line on the XZ plane, detects
 ## enemies via area overlap, deals damage + knockback, and dies once its pierce
-## budget is spent (or it leaves the arena / times out).
+## budget is spent, it hits a boulder, or it leaves the arena / times out.
 
 var direction: Vector3 = Vector3.FORWARD
 var speed: float = 300.0
@@ -49,6 +49,13 @@ func _physics_process(delta: float) -> void:
 	# Hug the terrain at roughly enemy-body height so hits land on slopes.
 	if game and game.has_method("terrain_height"):
 		global_position.y = game.terrain_height(global_position.x, global_position.z) + 12.0
+	# Boulders stop shots (a chip of rock where it struck).
+	if game and game.has_method("is_blocked_at") \
+			and game.is_blocked_at(global_position.x, global_position.z):
+		if game.has_method("spawn_fx"):
+			game.spawn_fx(FX.chip(global_position))
+		queue_free()
+		return
 	_life -= delta
 	if _life <= 0.0 or absf(global_position.x) > Tuning.ARENA_HALF_SIZE \
 			or absf(global_position.z) > Tuning.ARENA_HALF_SIZE:

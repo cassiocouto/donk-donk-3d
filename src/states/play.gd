@@ -261,6 +261,18 @@ func steer_direction(from: Vector3, to: Vector3, dist: float) -> Vector3:
 	return straight if f == Vector2.ZERO else Vector3(f.x, 0.0, f.y)
 
 
+## Is world point (x, z) on a boulder cell of the current stage?
+func is_blocked_at(x: float, z: float) -> bool:
+	var t := get_terrain()
+	return t != null and t.is_blocked_at(x, z)
+
+
+## Can a shot fly straight from `a` to `b` (XZ) without hitting a boulder?
+func has_line_of_sight(a: Vector3, b: Vector3) -> bool:
+	var t := get_terrain()
+	return t == null or t.segment_clear(Vector2(a.x, a.z), Vector2(b.x, b.z))
+
+
 ## Separation push for `enemy` (see Crowd).
 func separation(enemy: Node3D) -> Vector3:
 	_crowd.refresh(_enemies_root)

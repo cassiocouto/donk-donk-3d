@@ -56,3 +56,10 @@ static func death(pos: Vector3) -> GPUParticles3D:
 	var p := _burst(Color("#a050d0"), 16, 130.0, 0.5)
 	p.position = pos
 	return p
+
+
+## Grey rock chips where a projectile strikes a boulder.
+static func chip(pos: Vector3) -> GPUParticles3D:
+	var p := _burst(Color("#9a8e86"), 6, 70.0, 0.3)
+	p.position = pos
+	return p

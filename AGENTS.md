@@ -95,8 +95,8 @@ CAPTURE_DIR=/tmp/shots xvfb-run -a godot --rendering-driver opengl3 \
 Getting a headless Godot on Linux with no package manager:
 
 ```sh
-curl -sSL -o g.zip https://github.com/godotengine/godot/releases/download/4.7.1-stable/Godot_v4.7.1-stable_linux.x86_64.zip
-unzip g.zip && chmod +x Godot_v4.7.1-stable_linux.x86_64
+curl -sSL -o g.zip https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+unzip g.zip && chmod +x Godot_v4.7.2-stable_linux.x86_64
 ```
 
 ---

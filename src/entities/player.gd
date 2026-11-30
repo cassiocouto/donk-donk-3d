@@ -134,14 +134,18 @@ func _handle_attack(delta: float) -> void:
 	_fire_at(target.global_position)
 
 
+## The closest enemy in range that a shot can actually reach (boulders block
+## line of sight, so the auto-aim never wastes shots into a rock).
 func _nearest_enemy() -> Node3D:
 	var best: Node3D = null
 	var best_d := attack_range * attack_range
+	var can_check := game != null and game.has_method("has_line_of_sight")
 	for e in get_tree().get_nodes_in_group("enemy"):
 		if not (e is Node3D):
 			continue
-		var d := global_position.distance_squared_to((e as Node3D).global_position)
-		if d < best_d:
+		var p := (e as Node3D).global_position
+		var d := global_position.distance_squared_to(p)
+		if d < best_d and (not can_check or game.has_line_of_sight(global_position, p)):
 			best_d = d
 			best = e
 	return best
