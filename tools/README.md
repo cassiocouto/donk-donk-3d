@@ -9,9 +9,13 @@ the game uses, purely from code — no Blender, no external DCC, no
 hand-committed binaries that can't be reproduced. It reads the same
 `src/data/roster.gd` the game uses, so the assets can never drift from the data.
 
-The placeholders are **rough on purpose**. Replace the files with real art
-later — just keep the same paths and node/animation names and no game code needs
-to change.
+The placeholders are **rough on purpose**. Real art replaces them through
+**`art_manifest.gd`**: vendored CC0 models in `assets/vendor/` (sources in its
+README, re-downloaded by `fetch_art.sh`) are wrapped by the generator at the
+same stable paths — `Model` (fitted by `ArtFit`) + `Shadow` + an `anims`
+role→clip map — so no game code changes. `KEEP` lists committed files the
+generator must leave alone (portraits rendered from the models by
+`render_portraits.tscn`, a separate dev tool that needs a GL context).
 
 ## How to run
 
@@ -39,16 +43,15 @@ just overwrites the outputs.
 
 | Output | Path | Notes |
 | --- | --- | --- |
-| Character models | `assets/characters/<id>.tscn` | Low-poly box blockout, `AnimationPlayer` with looping `idle` + `walk`. |
+| Character models | `assets/characters/<id>.tscn` | Real art wrapper when the manifest maps it (Donk, Pixie); otherwise a low-poly box blockout, `AnimationPlayer` with looping `idle` + `walk`. Both carry an `anims` role map. |
 | Character portraits | `assets/characters/<id>_portrait.png` | 2D pixel bust drawn from the palette (used by the selection grid). |
-| Enemy blob | `assets/enemies/blob.tscn` | Squashed ellipsoid, emissive eyes, `waddle` squash/stretch loop. |
+| Enemy blob | `assets/enemies/blob.tscn` | Real art wrapper (Quaternius Green Blob); placeholder: squashed ellipsoid, emissive eyes, `waddle` loop. |
 | XP gem | `assets/props/gem.tscn` | Faceted octahedron, emissive, `spin` + bob loop. |
 | Props | `assets/props/{tree,rock,crystal}.tscn` | Reusable low-poly scatter scenes. |
-| Boulder | `assets/props/boulder.tscn` | Faceted jittered-box rock, one `Mesh` node (material on the surface). The map generator instances its mesh once per blocked cell via a MultiMesh. |
-| Gate | `assets/props/gate.tscn` | Stone frame (`Frame`), glowing `Portal`, solid `Door`, ground `Ring` (radius `Tuning.GATE_RADIUS`). The gate entity toggles/tints these by name. |
+| Boulder | `assets/props/boulder.tscn` | Faceted jittered-box rock, one `Mesh` node — the obstacle fallback when the manifest lists no obstacle models. |
+| Gate | `assets/props/gate.tscn` | `Frame` (the manifest's ruined arch, or placeholder pillars), glowing `Portal`, solid `Door`, ground `Ring` (radius `Tuning.GATE_RADIUS`). The gate entity toggles/tints these by name. |
 | Beam | `assets/props/beam.tscn` | Tall translucent emissive cylinder (`Mesh`) marking the gate; tinted per gate state. |
-| Arena | `assets/env/arena.tscn` | Ground + grid texture, boundary walls, night sky, fog, moonlight, moon, scattered props. Doubles as the menu backdrop. |
-| Ground texture | `assets/env/ground_grid.png` | Tiling grid, nearest-filtered. |
+| Arena | `assets/env/arena.tscn` | Afternoon procedural sky, ambient, light fog, warm sun with shadows. No walls — each terrain closes its own border. Doubles as the menu backdrop. |
 | Logo | `assets/ui/logo.png` | Chunky pixel "DONK DONK" wordmark (yellow / orange). |
 | App icon | `assets/ui/icon.png` | 128×128 blocky emblem. |
 
@@ -74,17 +77,19 @@ Per variant `i` (count in `src/data/maps.gd`: `PER_TIER` variants for each of
 
 | Output | Path | Notes |
 | --- | --- | --- |
-| Terrain mesh | `assets/env/terrain_<i>.tscn` | Vertex-coloured low-poly surface (green valleys → pale peaks), a `Boulders` MultiMesh (one per blocked cell) + props scattered on free cells. |
+| Terrain scene | `assets/env/terrain_<i>.tscn` | Flat-shaded ground (+ an apron past the edge) drawn by `src/shaders/terrain.gdshader`, and `ScatterField`s: `Obstacles` (a rock or pine per blocked cell), `Border` (three rings of forest outside the grid), `Dressing` (swaying ground cover on free cells). |
+| Ground material | `assets/env/terrain_material.tres` | The shared terrain shader material + its noise. |
 | Terrain data | `assets/env/terrain_<i>.tres` | `TerrainData` — a sampleable heightmap (`height_at()`), the per-cell boulder mask, `start_cell` and `gate_cell`, used at runtime so entities ride the surface and collide with rocks. |
 
-Run the placeholder generator **first**: the terrain scenes embed the boulder
-mesh from `assets/props/boulder.tscn`, so a changed boulder needs a map
-regeneration to show up.
+Import first (it loads the vendored `.glb` files) and run the placeholder
+generator before it when both changed. Scatter fields store the **source model
+path + mesh index**, not the mesh, so a changed model shows up without a map
+regeneration — but a changed *fit* (size in the manifest) needs one.
 
 ### How reachability is guaranteed
 
 1. Build a heightmap from smooth radial **hills (+)** and **basins (−)**.
-2. Flatten the border so the arena walls always contain the play area.
+2. Flatten the border so the edge (and the forest apron past it) is level.
 3. **Slope-limit** it: a thermal-style relaxation clamps every adjacent step to
    at most `max_step` (a walkable slope). That makes the surface a single
    connected, walkable manifold.

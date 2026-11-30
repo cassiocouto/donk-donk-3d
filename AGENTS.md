@@ -94,7 +94,8 @@ godot --headless --import
 # (a texture written in a pass can't be load()ed until it's imported)
 
 # Regenerate terrain maps (heightmaps + boulders + meshes), verifying reachability.
-# Run AFTER the placeholder generator: terrain scenes embed the boulder mesh.
+# Run AFTER the placeholder generator (the boulder is the obstacle fallback)
+# and after an import (the generators load the vendored .glb files).
 godot --headless --script res://tools/gen_map_headless.gd
 godot --headless --import
 
@@ -126,7 +127,9 @@ unzip g.zip && chmod +x Godot_v4.7.2-stable_linux.x86_64
   headless saves with no `buffer` — every instance vanishes (this once shipped
   maps with invisible boulders while every test stayed green). Store instance
   transforms as plain exported data and fill the MultiMesh at runtime, as
-  `BoulderField` (`src/entities/boulder_field.gd`) does.
+  `ScatterField` (`src/entities/scatter_field.gd`) does — it also stores the
+  source model path + mesh index rather than the mesh, so terrain scenes never
+  copy a vendored mesh.
 - **Generated textures can't be `load()`ed in the same run** (no `.import` yet).
   First generation is generate → import → generate → import.
 - **`look_at()` needs the node in the tree** (it reads the global transform).
@@ -200,8 +203,10 @@ unzip g.zip && chmod +x Godot_v4.7.2-stable_linux.x86_64
 src/autoload/   GameConfig, Locale, Glyphs, SaveState, RunState, SceneManager
 src/data/       CharacterDef, roster (SOURCE OF TRUTH), tuning (ALL gameplay +
                 map-gen numbers), upgrades, terrain_data, maps (count/paths)
-src/entities/   player, enemy, projectile, gem, gate, boulder_field, fx, fx_ring,
-                damage_number, model_anim (roles -> clips), collision_layers
+src/entities/   player, enemy, projectile, gem, gate, scatter_field, spark_orbit,
+                ambient_life, fx, fx_ring, damage_number, model_anim (roles ->
+                clips), art_fit, collision_layers
+src/shaders/    terrain (ground), sway (wind on ground cover)
 src/systems/    stage_director (stage + gate + flow), spawner, flow_field, crowd,
                 tutorial
 src/states/     boot, splash, main_menu, character_select, play, game_over, credits

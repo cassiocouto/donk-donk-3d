@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-30
+
+Real art: the game stops being a blockout. Two finished heroes, the horde on a
+real model, and one complete scenario — a forest clearing.
+
 ### Added
 - **Real art pipeline**: vendored CC0 models in `assets/vendor/` (KayKit by
   Kay Lousberg, Quaternius) with licences and per-file sources,
@@ -233,7 +238,8 @@ runs from a clean checkout with only Godot 4.3 installed.
 - No persistence: unlocks, settings and high scores are not saved yet.
 - Frost is permanently locked (content stub).
 
-[Unreleased]: https://github.com/cassiocouto/donk-donk-3d/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/cassiocouto/donk-donk-3d/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/cassiocouto/donk-donk-3d/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/cassiocouto/donk-donk-3d/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/cassiocouto/donk-donk-3d/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/cassiocouto/donk-donk-3d/releases/tag/v0.1.0

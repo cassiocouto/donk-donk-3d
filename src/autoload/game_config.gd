@@ -8,7 +8,7 @@ extends Node
 
 signal changed(setting: String)
 
-const GAME_VERSION := "0.3.0"
+const GAME_VERSION := "0.4.0"
 
 ## Default logical window size (16:9). Resizable at runtime; F11 toggles
 ## fullscreen.

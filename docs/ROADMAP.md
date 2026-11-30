@@ -10,13 +10,13 @@ CHANGELOG updated at every step.
 
 - [ ] **A run with an arc**: five stages, a **boss** on the last one, and a
       **victory screen** — not only death.
-- [ ] **At least 2 fully finished playable characters**: real 3D model,
-      distinct stats and a signature weapon.
+- [x] **At least 2 fully finished playable characters**: real 3D model,
+      distinct stats and a signature weapon — 0.4.0.
 - [ ] **At least 10 enemy types and 1 boss**, all on real models.
-- [ ] **1 complete scenario** (biome): real terrain material, props, boulders,
-      sky, lighting, fog, ambient particles and a closed map border.
-- [ ] **Real 3D models from open repositories** replace the placeholders that
-      ship (characters, enemies, props, gate).
+- [x] **1 complete scenario** (biome): real terrain material, props, boulders,
+      sky, lighting, fog, ambient particles and a closed map border — 0.4.0.
+- [x] **Real 3D models from open repositories** replace the placeholders that
+      ship (characters, enemies, props, gate) — 0.4.0.
 - [ ] Settings, save file, audio, and a build published on itch.io.
 
 ## Guiding constraints (keep these true)
@@ -85,70 +85,75 @@ Game feel ("juice"):
 - [x] Version string on the main menu; credits screen (entries mirrored from
       `CREDITS.md` through i18n keys) with the engine's licence page.
 
-## 0.4.0 — Real art: open-licensed models + one complete scenario
+## 0.4.0 — Real art: open-licensed models + one complete scenario ✅ released 2026-11-30
 
-### Pipeline (do this first)
+### Pipeline
 
-- [ ] **Pick one art family** so the game looks coherent. Low-poly CC0 packs fit
-      the retro pipeline. Candidates (verify each licence on download):
-  - **KayKit** (Kay Lousberg, CC0): rigged/animated adventurers, skeletons,
-    dungeon and nature packs.
-  - **Quaternius** (CC0): *Ultimate Monsters*, animated characters, nature
-    packs.
-  - **Kenney** (CC0): nature kit, props, particles, UI.
-  - **Poly Haven / ambientCG** (CC0): terrain textures and sky HDRIs.
-  - Poly Pizza aggregates many of the above — licences vary per model, check
-    each.
-- [ ] **Vendoring layout**: raw packs in `assets/vendor/<pack>/` (glTF +
-      licence file); the stable-path `.tscn` (e.g. `assets/enemies/blob.tscn`)
-      becomes a thin wrapper that instances the glTF and keeps the expected
-      node names (`AnimationPlayer`, `Shadow`, …).
-- [ ] **Generator respects real art**: an override manifest (e.g.
-      `tools/art_overrides.txt`) lists paths the placeholder generator must not
-      overwrite; the generator still builds everything else.
-- [ ] **Animation mapping**: `CharacterDef.idle_anim` / `walk_anim` already
-      decouple names; add the same for enemies (idle/walk/attack/hit/die) in a
-      small `EnemyDef`.
-- [ ] `CREDITS.md` + in-game credits; update AGENTS.md principle 1 to describe
-      vendored art.
-- [ ] Smoke check: every stable asset path loads and exposes the expected
-      nodes/animations (catches a broken drop-in).
+- [x] **One art family**: **KayKit** (Kay Lousberg, CC0) for the heroes,
+      **Quaternius** (CC0) for monsters, rocks, trees, ground cover and the
+      gate — chosen after a throwaway render test of the mix under the retro
+      filter. KayKit comes from its official GitHub repos; Quaternius model by
+      model from Poly Pizza (its Google Drive folders rate-limit scripts).
+- [x] **Vendoring layout**: `assets/vendor/<pack>/` with each pack's
+      `LICENSE.txt`, per-file sources in `assets/vendor/README.md`, and
+      `tools/fetch_art.sh` to re-download everything. Stable-path scenes are
+      thin wrappers (`Model` + `Shadow`).
+- [x] **Generator respects real art** — via `tools/art_manifest.gd` rather than
+      a skip list: it maps stable paths to vendored models (the generator builds
+      the wrappers), lists `KEEP` files it must not touch, and holds the map art
+      (gate frame, obstacles, border, ground cover).
+- [x] **Animation mapping** by **role** (`idle`, `walk`, `attack`, `hit`,
+      `die`): the role→clip map is stored on the model scene and played through
+      `ModelAnim`, so it travels with the art. `EnemyDef` moves to 0.5.0, where
+      it carries the stats of the 10 types.
+- [x] `CREDITS.md` + in-game credits; AGENTS.md principle 1 describes vendored
+      art.
+- [x] Smoke check `tests/smoke_art`: every stable path loads, every mapped role
+      is a real clip, no orphan vendored file, every pack has a licence.
 
-### One complete scenario (biome)
+### One complete scenario (biome) — the forest
 
-- [ ] **Terrain material**: textured splat by slope/height (grass, dirt, rock)
-      instead of vertex colour.
-- [ ] **Boulders** from real rock models (3–5 variants mixed in the
-      `BoulderField` MultiMesh — one MultiMesh per variant).
-- [ ] **Props and dressing**: trees, bushes, grass clumps, ruins — scattered
-      by `map_gen` on free cells, never blocking the verified corridor.
-- [ ] **Closed border**: cliffs or a tree wall around the arena so the camera
-      never shows the void.
-- [ ] **Sky, light, fog**: HDRI or procedural sky, a tuned sun, distance fog.
-- [ ] **Ambient life**: leaves/fireflies particles, swaying foliage.
-- [ ] **Gate model**: real ruin/portal model with the same `Frame / Portal /
-      Door / Ring` nodes.
-- [ ] Map screenshots regenerated (`tests/capture_shots`) for the README.
+- [x] **Terrain material**: a stylised shader (grass patches, dirt, rock on
+      steep faces) instead of vertex colour — no textures needed.
+- [x] **Obstacles** from real models: five rocks and two pines, one
+      MultiMesh per mesh (`ScatterField`, formerly `BoulderField`).
+- [x] **Props and dressing**: wispy grass, ferns, clover, flowers, mushrooms
+      and bushes on free cells, off the gate ring. Thin blade grass and pale
+      ruin columns were tried and dropped — they don't read from the camera.
+- [x] **Closed border**: a ground apron past the edge and three rings of pines.
+- [x] **Sky, light, fog**: procedural afternoon sky, warm sun, light haze.
+- [x] **Ambient life**: drifting pollen/leaves; ground cover sways in the wind.
+- [x] **Gate model**: a ruined stone arch with the same `Frame / Portal / Door /
+      Ring` nodes.
+- [x] Screenshots regenerated (`tests/capture_shots`) for the README.
 
 ### Two finished playable characters
 
-- [ ] **2 characters on real rigged models** with idle/walk/attack/hit/death
-      animations (e.g. Donk and Pixie).
-- [ ] **Per-character stats and signature weapon** (data in `CharacterDef` +
-      `Tuning`): e.g. Donk — piercing bolts; Pixie — orbiting sparks.
-- [ ] Character Select shows only **finished** fighters in release builds
-      (`CharacterDef.finished` flag); the rest stay as dev-only placeholders.
-- [ ] Portraits rendered from the real models (offline, committed as PNG with
-      credit) or redrawn — the generator stays GPU-free either way.
+- [x] **Donk** (KayKit Barbarian) and **Pixie** (KayKit Mage), with
+      idle/run/attack/hit/death animations.
+- [x] **Per-character stats and signature weapon** (`CharacterDef` +
+      `Tuning`): Donk — heavy bolts that pierce and shove; Pixie — orbiting
+      sparks fed by the usual upgrades.
+- [x] `CharacterDef.finished`: release builds offer only finished fighters
+      (`Roster.playable()`); the placeholders stay in debug builds.
+- [x] Portraits rendered from the real models by a separate GL dev tool
+      (`tools/render_portraits.tscn`), committed and protected by `KEEP`.
+
+Known follow-ups: the placeholder fighters (Rusty, Bolt, Fern, Frost) still
+need models, and Frost's stage-3 unlock only shows in debug builds until she's
+finished; terrain scenes grew to ~2 MB each (the apron) — an indexed ground
+mesh would shrink them.
 
 ## 0.5.0 — The horde: 10 enemies + elites
 
 Every walker reuses the flow field; flyers and burrowers deliberately ignore
 it. Enemy unlocks are staged by run time / stage number in `Tuning`.
 
-- [ ] **`EnemyDef` data** (`src/data/enemies.gd`): stats, model path, anim
-      names, behaviour id, first stage it appears — the roster pattern, applied
-      to enemies.
+- [ ] **`EnemyDef` data** (`src/data/enemies.gd`): stats, model path,
+      behaviour id, first stage it appears — the roster pattern, applied to
+      enemies (animation roles already come with the model, see 0.4.0). Pick
+      the 10 from Quaternius' *Ultimate Monsters* (blob, flying and big sets)
+      so they match the blob.
 - [ ] The 10 types:
   1. **Blob** — the current basic walker.
   2. **Runner** — fast, fragile, comes in packs.

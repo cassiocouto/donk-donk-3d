@@ -494,12 +494,13 @@ Play                          (Node — the screen)
 ├── Spawner                   (Node)  enemy ramp; added after stage 1 loads
 ├── SubViewport               (only when retro is on, 640×360)
 │   └── World                 (Node3D)  ← reparented between here and Play
-│       ├── Arena             (from assets/env/arena.tscn: sky, moon, walls)
+│       ├── Arena             (from assets/env/arena.tscn: sky, sun, fog)
 │       ├── Enemies           (Node3D, container)
 │       ├── Projectiles       (Node3D, container)
 │       ├── Gems              (Node3D, container)
 │       ├── FX                (Node3D, container)
-│       ├── Player            (Node3D)  kept across stages
+│       ├── Player            (Node3D)  kept across stages (+ Sparks for Pixie)
+│       ├── AmbientLife       (pollen/leaves particles following the player)
 │       ├── Camera3D
 │       ├── Terrain           (assets/env/terrain_<i>.tscn) ┐ swapped by the
 │       └── Gate              (entity + gate/beam scenes)   ┘ director per stage
@@ -637,16 +638,26 @@ visual scene.
 `extends Node3D`. Owns movement, the auto-attack, health with invulnerability
 frames, and XP/levelling.
 
-**Stats are plain mutable vars**, seeded from `Tuning`:
+**Stats are plain mutable vars**, seeded from the fighter's `CharacterDef`
+(whose defaults and per-fighter values live in `Tuning`):
 
 ```gdscript
-var damage: float = Tuning.PLAYER_DAMAGE
-var attack_cooldown: float = Tuning.PLAYER_ATTACK_COOLDOWN
+max_hp = _character.max_hp
+damage = _character.damage
+attack_cooldown = _character.attack_cooldown
 ```
 
 That is the whole upgrade system's foundation — an upgrade is just
 `player.damage += 5.0`. The `Tuning` constants are the *starting* values, never
 mutated themselves.
+
+**Signature weapons.** `CharacterDef.weapon` picks how those stats are used.
+`"bolts"` (Donk) is the aimed auto-attack below. `"sparks"` (Pixie) skips it and
+adds a [`SparkOrbit`](../src/entities/spark_orbit.gd) child: sparks circle the
+player and hit any enemy they pass over (horizontal distance, once per
+`attack_cooldown` per enemy). It deliberately reads the *ordinary* stats —
+`projectile_count` → spark count, `projectile_speed` → orbit speed, `pierce` →
+orbit radius — so the shared upgrade pool works for both fighters unchanged.
 
 **Camera-relative movement.** Raw stick/WASD input is a 2D vector; it's rotated
 by the camera's yaw so that "up" always means "away from the camera", even after
@@ -665,9 +676,14 @@ rock.
 so standing in a crowd doesn't delete you instantly.
 
 **Model swapping.** The character's `.tscn` is instantiated under a
-`_model_holder` node and its `AnimationPlayer` is grabbed by name. The
-`_model_holder` indirection exists so the model can be rotated to face movement
-without rotating the player's own logical transform.
+`_model_holder` node and wrapped in a [`ModelAnim`](../src/entities/model_anim.gd),
+which plays **roles** — `idle`, `walk`, `attack`, `hit`, `die` — through the
+`anims` role→clip map the generator stores on the model's root. The player
+loops idle/walk, swings when firing while standing still, flinches when hurt
+and falls on death; a role the model lacks (the placeholders have only
+idle/walk) is a silent no-op. The `_model_holder` indirection exists so the
+model can be rotated to face movement without rotating the player's own
+logical transform.
 
 ### Enemy — [`enemy.gd`](../src/entities/enemy.gd)
 
@@ -687,6 +703,9 @@ any physics.
 
 Knockback is a velocity added on hit and decayed with `lerp` toward zero — a
 cheap, framerate-aware spring that shows up in three entities here.
+
+Its model loops the `walk` role from a random offset (so the horde doesn't
+march in lockstep) and plays `hit` briefly when struck.
 
 Every hit also sets a shared white `material_overlay` on the model's meshes for
 `HIT_FLASH_TIME` (one material for the whole horde) and asks the hub for a
@@ -774,7 +793,7 @@ Split terrain into **two artefacts** generated together:
 | Artefact | What | Used by |
 | --- | --- | --- |
 | `terrain_<i>.tres` | A [`TerrainData`](../src/data/terrain_data.gd) resource: a 65×65 grid of heights + metadata | **Gameplay** — sampled every frame |
-| `terrain_<i>.tscn` | A vertex-coloured mesh built from those heights + scattered props | **Rendering** only |
+| `terrain_<i>.tscn` | The ground mesh built from those heights (+ an apron past the edge) and `ScatterField`s for obstacles, the border forest and ground cover | **Rendering** only |
 
 Gameplay never touches the mesh. Entities call `game.terrain_height(x, z)`,
 which bilinearly samples the height grid. That's why there's no gravity, no
@@ -815,19 +834,27 @@ construction, then verify it anyway with independent code.**
 
 ### The mesh
 
-Built with `SurfaceTool`, two triangles per grid cell, coloured per-vertex by
-normalized height (valley green → grass → rock → pale peak) and given **flat
-per-face normals** to match the low-poly look.
+Built with `SurfaceTool`, two triangles per grid cell with **flat per-face
+normals** to match the low-poly look, plus an **apron** of
+`MAP_APRON_CELLS` cells past the playable edge at the (flattened) border
+height, so the camera sees forest floor instead of the void. It's drawn by
+[`terrain.gdshader`](../src/shaders/terrain.gdshader) (shared material
+`assets/env/terrain_material.tres`): mottled grass from a tileable noise, bare
+dirt where the noise dips, rock where the face is steep (`normal.y`), times a
+per-stage `tint`.
 
 > ⚠️ **Gotcha worth knowing:** triangle **winding order** determines which side
 > of a face is the front. Get it backwards and `generate_normals()` points them
 > down, and the whole ground renders black/unlit while everything else looks
 > fine. The comment in `_build_mesh` marks where this matters.
 
-Decorative props (trees, crystals) are scattered deterministically per variant,
-each placed at `data.height_at(...)` so they sit exactly on the surface, only on
-free cells and away from the start and gate zones. They're walk-through; the
-rocks you *can't* walk through are the boulders below.
+Ground cover (wispy grass, ferns, clover, flowers, mushrooms, bushes —
+`ArtManifest.DRESSING`) is scattered deterministically on free cells, kept off
+the gate ring, and sways in the wind
+([`sway.gdshader`](../src/shaders/sway.gdshader)); it's walk-through. The
+**border** is three thinning rings of pines on the apron
+(`ArtManifest.BORDER`), so the arena reads as a clearing in a forest. The
+things you *can't* walk through are the obstacles below.
 
 ### Obstacles: a second layer of data
 
@@ -877,18 +904,21 @@ along the wall". A circle that somehow starts inside a boulder is allowed to
 move, so nothing can ever get stuck. `segment_clear(a, b)` samples a segment at
 quarter-cell steps for line-of-sight checks.
 
-**Rendering.** One boulder per blocked cell would be ~680 MeshInstances per map.
-Instead the generator builds a single `MultiMeshInstance3D` ("Boulders") using
-the mesh from the generated `assets/props/boulder.tscn` — one draw call for all
-of them, each with a random yaw/scale, seated at its cell's lowest corner so it
-never floats on a slope.
+**Rendering.** One obstacle per blocked cell would be ~680 MeshInstances per
+map. Instead the generator picks a model per cell (weighted rocks and the odd
+pine, `ArtManifest.OBSTACLES`) and bakes one `MultiMeshInstance3D` per mesh of
+each model under an "Obstacles" node — a handful of draw calls for all of them,
+each with a random yaw/scale, seated at its cell's lowest corner so it never
+floats on a slope.
 
 > ⚠️ **Gotcha:** a MultiMesh keeps its per-instance buffer in the
 > RenderingServer, and the headless dummy renderer the generator runs on drops
 > it — a MultiMesh filled and saved headless loads with every instance missing.
-> So the "Boulders" node is a [`BoulderField`](../src/entities/boulder_field.gd):
-> the generator stores the transforms on it as a plain exported array, and its
-> `_ready()` copies them into the MultiMesh under the real renderer.
+> So every field is a [`ScatterField`](../src/entities/scatter_field.gd): the
+> generator stores the transforms on it as a plain exported array, plus the
+> **source model path and mesh index** instead of the mesh itself (embedding it
+> would copy the vendored mesh into every map), and its `_ready()` fetches the
+> mesh once per run and fills the MultiMesh under the real renderer.
 
 [`tests/smoke_map.gd`](../tests/smoke_map.gd) re-proves all of it with its own
 BFS: mask sized, start/gate free, gate footprint clear, all free cells connected
@@ -1253,8 +1283,29 @@ are two generators, each with an editor entry point and a headless one:
 
 `placeholder_gen.gd` builds character models (box blockouts with an
 `AnimationPlayer` carrying looping `idle` and `walk`), 96×96 pixel-art portraits
-drawn pixel by pixel, the enemy blob, props, the boulder, the gate and its beam, the arena scene with its night sky
-and moonlight, the logo and the app icon.
+drawn pixel by pixel, the enemy blob, props, the boulder, the gate and its beam,
+the arena scene (afternoon sky, sun, fog), the logo and the app icon.
+
+### Real art
+
+Vendored CC0 models live in `assets/vendor/` (licence files, per-file sources in
+its README, re-downloadable with `tools/fetch_art.sh`).
+[`tools/art_manifest.gd`](../tools/art_manifest.gd) says which replaces what:
+
+- `MODELS` — the generator builds a **wrapper** at the stable path instead of
+  the placeholder: `Model` (the instanced model, fitted to a height in world
+  units by [`ArtFit`](../src/entities/art_fit.gd), turned to face the way game
+  code expects) + `Shadow`, and an `anims` meta mapping roles to clip names.
+- `KEEP` — committed files the generator must not overwrite (portraits of the
+  finished fighters, rendered from their models by the separate GL dev tool
+  `tools/render_portraits.tscn`).
+- `GATE_FRAME`, `OBSTACLES`, `BORDER`, `DRESSING` — map art the generators bake
+  in (the gate's arch; the terrain's scatter fields).
+
+Rigged models keep their authored origin (their bind-pose box is skewed by arms
+and gear); props are centred on their box. `tests/smoke_art` loads every stable
+path, checks every mapped role names a real clip, and fails on vendored files
+the manifest doesn't use or packs without a licence file.
 
 ### Two constraints that shape it
 
@@ -1277,10 +1328,10 @@ names** that the game loads by:
 
 | Path | Contract |
 | --- | --- |
-| `assets/characters/<id>.tscn` | Root has a direct child named `AnimationPlayer` with clips `idle` and `walk` |
+| `assets/characters/<id>.tscn` | An `AnimationPlayer` somewhere below the root, an `anims` meta mapping at least `idle` and `walk` to its clips, and a `Shadow` |
 | `assets/characters/<id>_portrait.png` | 96×96 |
 | `assets/enemies/blob.tscn`, `assets/props/*.tscn` | Visual only — collision is created in code |
-| `assets/props/boulder.tscn` | A `Mesh` MeshInstance3D, material on the mesh surface; **baked into** each terrain's MultiMesh, so regenerate maps after changing it |
+| `assets/props/boulder.tscn` | A `Mesh` MeshInstance3D; the obstacle fallback when `ArtManifest.OBSTACLES` is empty |
 | `assets/props/gate.tscn` | Children `Frame`, `Portal`, `Door`, `Ring` (the gate toggles/tints them) |
 | `assets/props/beam.tscn` | A `Mesh` child whose material the gate tints per state |
 | `assets/env/terrain_<i>.tscn` / `.tres` | Paired; see [§8](#8-terrain-data-not-just-geometry) |
@@ -1288,9 +1339,9 @@ names** that the game loads by:
 Keep those stable and real art drops in with **zero game-code changes**. That's
 the point of the whole arrangement.
 
-> ⚠️ **If you replace the placeholders with real art**, remember the generator
-> writes to those same paths — re-running it will overwrite your work. Decide
-> deliberately whether to retire the generator or move authored art to new paths.
+> ⚠️ **Real art goes through the manifest**, never by hand-editing a stable
+> path: the generator writes those paths and would overwrite it. Map a vendored
+> model in `tools/art_manifest.gd`, or list a hand-made file in `KEEP`.
 
 > ⚠️ **Regeneration is content-identical but not byte-identical.** Godot
 > randomizes sub-resource IDs on save, so a post-regen `git diff` of `.tscn`
@@ -1349,6 +1400,8 @@ Two things make this work:
 | Change UI colours | [`src/ui/ui.gd`](../src/ui/ui.gd) | — |
 | Change terrain shape | `GRID`, `MAX_SLOPE_DEG`, feature counts in [`tools/map_gen.gd`](../tools/map_gen.gd) | Regenerate maps, re-run `smoke_map` |
 | Change placeholder art | [`tools/placeholder_gen.gd`](../tools/placeholder_gen.gd) — **never the `.tscn` by hand** | Regenerate + import |
+| Swap a real model / add map art | [`tools/art_manifest.gd`](../tools/art_manifest.gd) (+ `assets/vendor/`, `fetch_art.sh`, CREDITS) | Import, regenerate assets + maps, re-run `smoke_art` |
+| Change a fighter's stats or weapon | `roster.gd` + `DONK_*` / `PIXIE_*` / `SPARK_*` in tuning | Re-run `smoke_play` |
 | Add or reword a string | [`locales/translations.csv`](../locales/translations.csv) (**both** columns) | Re-import |
 | Rebind or add an input | Input Map in `project.godot` | Wire the **gamepad** binding too |
 | Add a screen | New `.gd` + `.tscn` in `src/states/`, plus a constant in `SceneManager` | Add a smoke check |
