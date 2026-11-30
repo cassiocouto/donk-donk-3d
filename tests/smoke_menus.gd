@@ -22,6 +22,11 @@ func _ready() -> void:
 	_run()
 
 
+func _expect(name: String, cond: bool) -> bool:
+	print(("  ok  " if cond else "  FAIL ") + name)
+	return cond
+
+
 func _run() -> void:
 	var ok := true
 	for path in SCENES:
@@ -41,6 +46,31 @@ func _run() -> void:
 	# Exercise the localization toggle path too.
 	Locale.cycle()
 	Locale.cycle()
+
+	# Prompts follow the last-used device (controller-first).
+	var menu: Node = load("res://src/states/main_menu.tscn").instantiate()
+	add_child(menu)
+	await get_tree().process_frame
+	var pad := InputEventJoypadButton.new()
+	pad.button_index = JOY_BUTTON_LEFT_SHOULDER
+	pad.pressed = true
+	Input.parse_input_event(pad)
+	await get_tree().process_frame
+	ok = _expect("pad press -> gamepad prompts", Glyphs.gamepad
+		and Glyphs.name_of("confirm") == Locale.t("glyph.pad.confirm")
+		and menu._hint.text == Glyphs.t("menu.hint")
+		and menu._hint.text.contains(Locale.t("glyph.pad.confirm"))) and ok
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_SHIFT
+	key.pressed = true
+	Input.parse_input_event(key)
+	await get_tree().process_frame
+	ok = _expect("key press -> keyboard prompts", not Glyphs.gamepad
+		and menu._hint.text.contains(Locale.t("glyph.kb.confirm"))) and ok
+	var t := Glyphs.t("play.hint")
+	ok = _expect("no unfilled placeholder in prompts", not t.contains("{")) and ok
+	menu.queue_free()
+	await get_tree().process_frame
 
 	print("SMOKE ", "PASS" if ok else "FAIL")
 	SaveState.delete_file()

@@ -27,8 +27,8 @@ func _ready() -> void:
 	root.add_child(box)
 
 	box.add_child(UI.label(Locale.t("pause.title"), 44, UI.ACCENT))
-	box.add_child(UI.label(Locale.t("pause.resume"), 26, UI.TEXT))
-	box.add_child(UI.label(Locale.t("pause.quit"), 26, UI.DIM))
+	box.add_child(UI.label(Glyphs.t("pause.resume"), 26, UI.TEXT))
+	box.add_child(UI.label(Glyphs.t("pause.quit"), 26, UI.DIM))
 
 
 func _unhandled_input(event: InputEvent) -> void:

@@ -24,26 +24,8 @@ jobs:
           chmod +x /usr/local/bin/godot
           godot --headless --version
 
-      - name: Import project
-        run: godot --headless --import
-
-      - name: Menu smoke test
-        run: godot --headless res://tests/smoke_menus.tscn
-
-      - name: Gameplay smoke test
-        run: godot --headless res://tests/smoke_play.tscn
-
-      - name: Map reachability test
-        run: godot --headless res://tests/smoke_map.tscn
-
-      - name: Flow field test
-        run: godot --headless res://tests/smoke_flow.tscn
-
-      - name: Gate + stage transition test
-        run: godot --headless res://tests/smoke_gate.tscn
-
-      - name: Save file test
-        run: godot --headless res://tests/smoke_save.tscn
+      - name: Import + smoke tests (fails on any check or SCRIPT ERROR)
+        run: ./tests/run_headless.sh godot
 
       # Optional lint (non-blocking): install gdtoolkit and check formatting.
       - name: gdlint (optional)

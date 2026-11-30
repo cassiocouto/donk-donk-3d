@@ -42,7 +42,8 @@ func _ready() -> void:
 	var tagline := UI.label(Locale.t("splash.tagline"), 26, UI.DIM)
 	box.add_child(tagline)
 
-	_prompt = UI.label(Locale.t("splash.prompt"), 22, UI.ACCENT)
+	_prompt = UI.label(Locale.t("splash.prompt_pad" if Glyphs.gamepad else "splash.prompt"),
+		22, UI.ACCENT)
 	box.add_child(_prompt)
 
 	# Fade the logo in.

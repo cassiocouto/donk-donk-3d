@@ -77,6 +77,7 @@ func _ready() -> void:
 	root.add_child(_lang)
 
 	Locale.locale_changed.connect(_on_locale_changed)
+	Glyphs.device_changed.connect(func(_pad): _refresh_text())
 	_refresh_text()
 
 
@@ -91,8 +92,8 @@ func _on_locale_changed(_loc: String) -> void:
 
 func _refresh_text() -> void:
 	_footer.text = Locale.t("menu.footer", {"version": GameConfig.GAME_VERSION})
-	_hint.text = Locale.t("menu.hint")
-	_lang.text = "%s  [L]" % Locale.current_label()
+	_hint.text = Glyphs.t("menu.hint")
+	_lang.text = "%s  [%s]" % [Locale.current_label(), Glyphs.name_of("lang")]
 	_update_rows()
 
 

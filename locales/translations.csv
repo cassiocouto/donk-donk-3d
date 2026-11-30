@@ -4,21 +4,21 @@ splash.tagline,A 3D horde-survivor,Um sobrevivente de hordas 3D
 splash.prompt,Press any key,Pressione qualquer tecla
 menu.start,Start Game,Começar Jogo
 menu.quit,Quit,Sair
-menu.hint,Arrows to move    Enter to select,Setas para mover    Enter para selecionar
+menu.hint,{nav} to move    {confirm} to select,{nav} para mover    {confirm} para selecionar
 menu.footer,v{version}  -  a hobby game,v{version}  -  um jogo de hobby
 charselect.title,Choose Your Fighter,Escolha seu Lutador
 charselect.confirm,Confirm,Confirmar
 charselect.back,Back,Voltar
 charselect.locked,LOCKED,BLOQUEADO
-charselect.hint,Arrows / WASD to move    Enter to confirm    Esc to go back,Setas / WASD para mover    Enter para confirmar    Esc para voltar
-play.hint,Stick / WASD to move    you auto-attack    A / F use the gate    Start / Esc to pause,Analógico / WASD para mover    ataque automático    A / F usa o portão    Start / Esc para pausar
+charselect.hint,{nav} to move    {confirm} to confirm    {back} to go back,{nav} para mover    {confirm} para confirmar    {back} para voltar
+play.hint,{move} to move    you auto-attack    {interact} use the gate    {pause} to pause,{move} para mover    ataque automático    {interact} usa o portão    {pause} para pausar
 hud.level,LV,NV
 hud.kills,Kills,Abates
 levelup.title,LEVEL UP!,SUBIU DE NIVEL!
 levelup.choose,Choose an upgrade,Escolha uma melhoria
 pause.title,Paused,Pausado
-pause.resume,Resume    [Esc],Continuar    [Esc]
-pause.quit,Quit to Menu    [Q],Sair para o Menu    [Q]
+pause.resume,Resume    [{pause}],Continuar    [{pause}]
+pause.quit,Quit to Menu    [{quit}],Sair para o Menu    [{quit}]
 gameover.title,You Died,Voce Morreu
 gameover.time,Time survived,Tempo sobrevivido
 gameover.level,Level reached,Nivel alcancado
@@ -60,11 +60,11 @@ char.frost.name,Frost,Frost
 char.frost.role,Frozen Warden,Sentinela Congelada
 char.frost.blurb,Sealed in ice for now - shatters loose in a future update.,Selada no gelo por enquanto - se libertará em uma atualização futura.
 hud.stage,STAGE,FASE
-gate.activate,Activate the gate    [A / F],Ativar o portão    [A / F]
+gate.activate,Activate the gate    [{interact}],Ativar o portão    [{interact}]
 gate.charging,Charging... stay inside the ring!,Carregando... fique dentro do anel!
 gate.return,Get back to the gate!,Volte para o portão!
 gate.ready,Gate ready - get back to close the door,Portão pronto - volte para fechar a porta
-gate.close,Close the door behind you    [A / F],Feche a porta atrás de você    [A / F]
+gate.close,Close the door behind you    [{interact}],Feche a porta atrás de você    [{interact}]
 stage.banner,Stage {n},Fase {n}
 stage.carried,Followed you through the gate: {n},Seguiram você pelo portão: {n}
 gameover.stage,Stage reached,Fase alcançada
@@ -73,7 +73,7 @@ summary.time,Time on this stage,Tempo nesta fase
 summary.kills,Enemies slain,Inimigos abatidos
 summary.followers,Followers through the door,Seguidores pela porta
 summary.gems,Gems vacuumed at the door,Gemas aspiradas na porta
-summary.continue,Continue    [A / Enter],Continuar    [A / Enter]
+summary.continue,Continue    [{confirm}],Continuar    [{confirm}]
 debug.fps,FPS,FPS
 debug.enemies,Enemies,Inimigos
 debug.projectiles,Shots,Tiros
@@ -82,3 +82,26 @@ debug.draw_calls,Draw calls,Draw calls
 debug.flow,Flow rebuilds,Reconstruções do fluxo
 debug.map,Map (tier),Mapa (nível)
 debug.time_scale,Time scale,Escala de tempo
+splash.prompt_pad,Press any button,Pressione qualquer botão
+glyph.pad.nav,D-pad / Stick,Direcional / Analógico
+glyph.kb.nav,Arrows / WASD,Setas / WASD
+glyph.pad.move,Left stick,Analógico esquerdo
+glyph.kb.move,WASD / Arrows,WASD / Setas
+glyph.pad.confirm,A,A
+glyph.kb.confirm,Enter,Enter
+glyph.pad.back,B,B
+glyph.kb.back,Esc,Esc
+glyph.pad.interact,A,A
+glyph.kb.interact,F,F
+glyph.pad.pause,Start,Start
+glyph.kb.pause,Esc,Esc
+glyph.pad.adjust,D-pad left / right,Direcional esquerda / direita
+glyph.kb.adjust,Left / Right,Esquerda / Direita
+glyph.pad.quit,Y,Y
+glyph.kb.quit,Q,Q
+glyph.pad.lang,X,X
+glyph.kb.lang,L,L
+glyph.pad.camera,Right stick,Analógico direito
+glyph.kb.camera,Q / E,Q / E
+glyph.pad.debug,Back,Back
+glyph.kb.debug,F3,F3

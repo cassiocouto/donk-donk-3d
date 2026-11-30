@@ -52,6 +52,7 @@ func _ready() -> void:
 	_build_hints(root)
 
 	Locale.locale_changed.connect(func(_l): _refresh())
+	Glyphs.device_changed.connect(func(_pad): _refresh())
 	_refresh()
 
 
@@ -240,9 +241,10 @@ func _set_index(i: int) -> void:
 
 func _refresh() -> void:
 	_title_label.text = Locale.t("charselect.title")
-	_hint_label.text = Locale.t("charselect.hint")
-	_confirm_hint.text = "%s  [Enter]      %s  [Esc]" % [
-		Locale.t("charselect.confirm"), Locale.t("charselect.back")]
+	_hint_label.text = Glyphs.t("charselect.hint")
+	_confirm_hint.text = "%s  [%s]      %s  [%s]" % [
+		Locale.t("charselect.confirm"), Glyphs.name_of("confirm"),
+		Locale.t("charselect.back"), Glyphs.name_of("back")]
 
 	for i in _tiles.size():
 		_tiles[i].add_theme_stylebox_override("panel", _tile_style(i == _index))

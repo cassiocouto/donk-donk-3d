@@ -99,7 +99,8 @@ func _build() -> void:
 	root.add_child(_kills_label)
 
 	# --- Hint (bottom) ---
-	_hint_label = UI.label(Locale.t("play.hint"), 16, UI.DIM)
+	_hint_label = UI.label(Glyphs.t("play.hint"), 16, UI.DIM)
+	Glyphs.device_changed.connect(func(_pad): _hint_label.text = Glyphs.t("play.hint"))
 	_hint_label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	_hint_label.anchor_top = 1.0
 	_hint_label.anchor_bottom = 1.0
@@ -205,12 +206,12 @@ func set_gate_status(state: int, charge: float, inside: bool) -> void:
 	var show_bar := false
 	match state:
 		Gate.State.IDLE:
-			prompt = Locale.t("gate.activate") if inside else ""
+			prompt = Glyphs.t("gate.activate") if inside else ""
 		Gate.State.CHARGING:
 			prompt = Locale.t("gate.charging") if inside else Locale.t("gate.return")
 			show_bar = true
 		Gate.State.READY:
-			prompt = Locale.t("gate.close") if inside else Locale.t("gate.ready")
+			prompt = Glyphs.t("gate.close") if inside else Locale.t("gate.ready")
 			show_bar = true
 	_gate_prompt.text = prompt
 	_gate_box.visible = prompt != "" or show_bar

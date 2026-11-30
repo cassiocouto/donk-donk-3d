@@ -53,7 +53,7 @@ func _ready() -> void:
 	_row(grid, "summary.followers", str(stats.get("followers", 0)))
 	_row(grid, "summary.gems", "+%d XP" % stats.get("gems", 0))
 
-	box.add_child(UI.label(Locale.t("summary.continue"), 26, UI.ACCENT))
+	box.add_child(UI.label(Glyphs.t("summary.continue"), 26, UI.ACCENT))
 
 	# Fade in (the sim is paused, so the tween must run regardless).
 	root.modulate.a = 0.0

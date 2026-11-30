@@ -96,7 +96,7 @@ func _run() -> void:
 	# Walk in, interact: charging, and the spawner is under pressure.
 	_place(player, gp + Vector3(20, 0, 0))
 	await _frames(2)
-	_check("prompt offers activation", play._hud.gate_prompt_text() == Locale.t("gate.activate"))
+	_check("prompt offers activation", play._hud.gate_prompt_text() == Glyphs.t("gate.activate"))
 	await _interact()
 	_check("interact inside starts charging", gate.state == Gate.State.CHARGING)
 	_check("spawn multiplied while charging",
