@@ -1,10 +1,11 @@
 extends Node
 ## Main Menu: live orbiting 3D arena backdrop under a dark veil, the logo, a
-## vertical Start / Quit list with animated carets, footer, hint and a language
+## vertical Start / Settings / Quit list with animated carets, footer, hint and a language
 ## toggle indicator (L).
 
 var _options := [
 	{"key": "menu.start", "action": "start"},
+	{"key": "menu.settings", "action": "settings"},
 	{"key": "menu.quit", "action": "quit"},
 ]
 var _index: int = 0
@@ -13,6 +14,8 @@ var _footer: Label
 var _hint: Label
 var _lang: Label
 var _caret_t: float = 0.0
+## The settings overlay while it's open.
+var settings: SettingsMenu
 
 
 func _ready() -> void:
@@ -110,6 +113,8 @@ func _update_rows() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if settings:
+		return
 	if event.is_action_pressed("move_up"):
 		_index = (_index - 1 + _options.size()) % _options.size()
 	elif event.is_action_pressed("move_down"):
@@ -128,5 +133,9 @@ func _activate() -> void:
 	match _options[_index]["action"]:
 		"start":
 			SceneManager.change_to(SceneManager.CHARACTER_SELECT)
+		"settings":
+			settings = SettingsMenu.new()
+			settings.closed.connect(func(): settings = null)
+			add_child(settings)
 		"quit":
 			SceneManager.quit_game()

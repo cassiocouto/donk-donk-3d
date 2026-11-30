@@ -17,8 +17,8 @@ hud.kills,Kills,Abates
 levelup.title,LEVEL UP!,SUBIU DE NIVEL!
 levelup.choose,Choose an upgrade,Escolha uma melhoria
 pause.title,Paused,Pausado
-pause.resume,Resume    [{pause}],Continuar    [{pause}]
-pause.quit,Quit to Menu    [{quit}],Sair para o Menu    [{quit}]
+pause.resume,Resume,Continuar
+pause.quit,Quit to Menu,Sair para o Menu
 gameover.title,You Died,Voce Morreu
 gameover.time,Time survived,Tempo sobrevivido
 gameover.level,Level reached,Nivel alcancado
@@ -105,3 +105,20 @@ glyph.pad.camera,Right stick,Analógico direito
 glyph.kb.camera,Q / E,Q / E
 glyph.pad.debug,Back,Back
 glyph.kb.debug,F3,F3
+pause.settings,Settings,Configurações
+pause.hint,{nav} choose    {confirm} select    {pause} resume    {quit} quit to menu,{nav} escolher    {confirm} selecionar    {pause} continuar    {quit} sair para o menu
+menu.settings,Settings,Configurações
+settings.title,Settings,Configurações
+settings.language,Language,Idioma
+settings.fullscreen,Fullscreen,Tela cheia
+settings.retro,Retro pixel filter,Filtro retrô (pixels)
+settings.shake,Screen shake,Tremor de tela
+settings.vol_master,Master volume,Volume geral
+settings.vol_music,Music volume,Volume da música
+settings.vol_sfx,Effects volume,Volume dos efeitos
+settings.back,Back,Voltar
+settings.on,On,Ligado
+settings.off,Off,Desligado
+settings.hint,{nav} choose    {adjust} change    {back} back,{nav} escolher    {adjust} alterar    {back} voltar
+lang.en,English,English
+lang.pt_BR,Português (BR),Português (BR)

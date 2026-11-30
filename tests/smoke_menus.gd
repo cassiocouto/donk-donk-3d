@@ -22,6 +22,20 @@ func _ready() -> void:
 	_run()
 
 
+## Press + release an input action through the real input pipeline.
+func _press(action: String) -> void:
+	var ev := InputEventAction.new()
+	ev.action = action
+	ev.pressed = true
+	Input.parse_input_event(ev)
+	await get_tree().process_frame
+	var up := InputEventAction.new()
+	up.action = action
+	up.pressed = false
+	Input.parse_input_event(up)
+	await get_tree().process_frame
+
+
 func _expect(name: String, cond: bool) -> bool:
 	print(("  ok  " if cond else "  FAIL ") + name)
 	return cond
@@ -67,6 +81,58 @@ func _run() -> void:
 	await get_tree().process_frame
 	ok = _expect("key press -> keyboard prompts", not Glyphs.gamepad
 		and menu._hint.text.contains(Locale.t("glyph.kb.confirm"))) and ok
+	# Settings from the main menu: pad/keyboard actions change real settings.
+	menu._index = 1
+	await _press("ui_confirm_key")
+	var st: SettingsMenu = menu.settings
+	ok = _expect("main menu opens settings", st != null) and ok
+	if st:
+		var retro_before := GameConfig.retro_lowres
+		await _press("move_down")  # fullscreen
+		await _press("move_down")  # retro
+		await _press("ui_confirm_key")
+		ok = _expect("retro toggled", GameConfig.retro_lowres != retro_before) and ok
+		await _press("move_down")  # shake
+		await _press("move_right")
+		ok = _expect("shake toggled off", not GameConfig.screen_shake) and ok
+		await _press("move_down")  # master
+		await _press("move_down")  # music
+		await _press("move_left")
+		ok = _expect("music volume stepped (%.2f)" % GameConfig.get_volume("Music"),
+			absf(GameConfig.get_volume("Music") - (1.0 - Tuning.SETTINGS_VOLUME_STEP)) < 0.01) \
+			and ok
+		st.index = 0
+		await _press("move_right")
+		ok = _expect("language changed", Locale.current() == "pt_BR"
+			and st._title.text == Locale.t("settings.title")) and ok
+		await _press("move_down")
+		ok = _expect("menu ignores input under settings", menu._index == 1
+			and st.index == 1) and ok
+		var cf := ConfigFile.new()
+		ok = _expect("settings saved to disk", cf.load(SaveState.path) == OK
+			and cf.get_value("settings", "screen_shake") == false) and ok
+		await _press("back")
+		ok = _expect("back closes settings", menu.settings == null
+			and not is_instance_valid(st)) and ok
+		GameConfig.set_screen_shake(true)
+		GameConfig.set_retro_lowres(retro_before)
+		GameConfig.set_volume("Music", 1.0)
+
+	# Pause menu -> Settings -> back -> Resume.
+	var pm := PauseMenu.new()
+	add_child(pm)
+	await get_tree().process_frame
+	var resumed := [false]
+	pm.resumed.connect(func(): resumed[0] = true)
+	await _press("move_down")
+	await _press("ui_confirm_key")
+	ok = _expect("pause opens settings", pm.settings != null) and ok
+	await _press("back")
+	ok = _expect("settings back to pause", pm.settings == null and is_instance_valid(pm)) and ok
+	await _press("move_up")
+	await _press("ui_confirm_key")
+	ok = _expect("resume from the list", resumed[0]) and ok
+
 	var t := Glyphs.t("play.hint")
 	ok = _expect("no unfilled placeholder in prompts", not t.contains("{")) and ok
 	menu.queue_free()

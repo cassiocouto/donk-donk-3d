@@ -68,6 +68,8 @@ const SHAKE_HURT := 0.45
 const SHAKE_HEAVY_KILL := 0.3
 ## Stick travel that switches the button prompts to the gamepad (ignores drift).
 const GLYPH_AXIS_THRESHOLD := 0.5
+## Settings: one Left/Right press moves a volume by this much (0..1).
+const SETTINGS_VOLUME_STEP := 0.1
 ## Debug overlay (F3 / Back) text refresh, seconds.
 const DEBUG_REFRESH := 0.25
 ## Level-up beat: slow motion while the level pops, then the upgrade overlay.
