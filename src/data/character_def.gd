@@ -21,6 +21,21 @@ class_name CharacterDef
 @export var accent: Color = Color.WHITE
 @export var outline: Color = Color("#1a1420")
 
+## Combat stats the run starts with (upgrades grow them from here).
+@export var max_hp: float = Tuning.PLAYER_MAX_HP
+@export var move_speed: float = Tuning.PLAYER_MOVE_SPEED
+@export var damage: float = Tuning.PLAYER_DAMAGE
+@export var attack_cooldown: float = Tuning.PLAYER_ATTACK_COOLDOWN
+@export var pierce: int = Tuning.PLAYER_PIERCE
+## Knockback multiplier on this fighter's hits.
+@export var knockback: float = 1.0
+## Signature weapon: "bolts" (aimed shots) or "sparks" (orbiting sparks).
+@export var weapon: String = "bolts"
+
+## Finished fighters (real model, stats, signature weapon) are the only ones a
+## release build offers; the rest stay as dev-only placeholders.
+@export var finished: bool = false
+
 ## Locked characters appear dimmed in the grid and cannot be confirmed.
 @export var unlocked: bool = true
 ## For a locked character: reaching this stage in any run unlocks it for good

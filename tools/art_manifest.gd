@@ -46,8 +46,13 @@ const MODELS := {
 	},
 }
 
-## Committed files the generator must leave alone.
-const KEEP: Array[String] = []
+## Committed files the generator must leave alone: portraits of finished
+## fighters, rendered from their models by `tools/render_portraits.tscn`
+## (needs a GL context, so it's a separate dev tool, not the generator).
+const KEEP: Array[String] = [
+	"res://assets/characters/donk_portrait.png",
+	"res://assets/characters/pixie_portrait.png",
+]
 
 ## The gate's "Frame" (the Portal / Door / Ring nodes stay generated). `width`
 ## is the arch's outer width in world units; the placeholder frame is ~66.

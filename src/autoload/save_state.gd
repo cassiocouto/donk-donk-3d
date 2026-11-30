@@ -170,7 +170,7 @@ func is_available(def: CharacterDef) -> bool:
 ## Returns the newly unlocked defs (and emits `unlocked` for each).
 func note_stage_reached(stage: int) -> Array[CharacterDef]:
 	var fresh: Array[CharacterDef] = []
-	for def in Roster.all():
+	for def in Roster.playable():
 		if is_available(def) or def.unlock_stage <= 0 or stage < def.unlock_stage:
 			continue
 		unlocks.append(def.id)

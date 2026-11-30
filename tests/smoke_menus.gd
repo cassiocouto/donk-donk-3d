@@ -155,6 +155,14 @@ func _run() -> void:
 	cs.queue_free()
 	await get_tree().process_frame
 
+	# Release builds offer only the finished fighters; Select shows each
+	# fighter's signature weapon and stats.
+	var release_ids := Roster.playable(false).map(func(d): return d.id)
+	ok = _expect("release roster = finished fighters", release_ids == ["donk", "pixie"]) and ok
+	var wt: String = CharacterSelect.weapon_text(Roster.by_id("pixie"))
+	ok = _expect("select shows the signature weapon", wt.contains(Locale.t("weapon.sparks"))
+		and wt.contains(str(int(Tuning.PIXIE_MAX_HP)))) and ok
+
 	# Credits: the licence page carries the engine's MIT notice.
 	var cr: Node = load("res://src/states/credits.tscn").instantiate()
 	add_child(cr)

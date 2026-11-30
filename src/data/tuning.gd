@@ -18,6 +18,29 @@ const PLAYER_ATTACK_RANGE := 220.0
 const PLAYER_PIERCE := 0
 const PLAYER_HURT_IFRAMES := 0.6
 const PLAYER_XP_TO_LEVEL := 5
+
+# --- Fighters (start stats; see src/data/roster.gd) ------------------------
+const DONK_MAX_HP := 130.0
+const DONK_MOVE_SPEED := 105.0
+const DONK_DAMAGE := 24.0
+const DONK_ATTACK_COOLDOWN := 0.62
+const DONK_PIERCE := 1
+const DONK_KNOCKBACK := 1.8
+const PIXIE_MAX_HP := 80.0
+const PIXIE_MOVE_SPEED := 128.0
+const PIXIE_DAMAGE := 15.0
+## For sparks this is the per-enemy re-hit delay (Quickdraw shortens it).
+const PIXIE_ATTACK_COOLDOWN := 0.45
+
+# --- Sparks (Pixie's signature weapon) -------------------------------------
+const SPARK_COUNT := 4              # Split Shot adds one more each
+const SPARK_ORBIT_RADIUS := 44.0  # with the hit radius, reaches enemies touching her
+const SPARK_RADIUS_PER_PIERCE := 12.0  # Piercing widens the orbit
+const SPARK_ORBIT_SPEED := 3.6      # rad/s at base projectile speed (Velocity scales it)
+const SPARK_HIT_RADIUS := 20.0      # spark centre to enemy centre
+const SPARK_HEIGHT := 14.0
+const SPARK_KNOCKBACK := 55.0
+
 ## Playback speed of the hero's attack swing (only when standing still).
 const PLAYER_ATTACK_ANIM_SPEED := 1.6
 const PLAYER_MULTISHOT_SPREAD := 16.0  # degrees between fanned shots

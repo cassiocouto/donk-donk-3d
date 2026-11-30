@@ -28,6 +28,8 @@ var xp: int = 0
 var xp_to_level: int = Tuning.PLAYER_XP_TO_LEVEL
 
 var game: Node = null
+## Pixie's orbiting sparks (null for bolt fighters).
+var sparks: SparkOrbit
 
 var _character: CharacterDef
 var _model_holder: Node3D
@@ -47,6 +49,13 @@ func _ready() -> void:
 	add_to_group("player")
 	if _character == null:
 		_character = Roster.default_character()
+	# The fighter's own starting stats (upgrades grow them from here).
+	max_hp = _character.max_hp
+	hp = max_hp
+	move_speed = _character.move_speed
+	damage = _character.damage
+	attack_cooldown = _character.attack_cooldown
+	pierce = _character.pierce
 
 	_model_holder = Node3D.new()
 	add_child(_model_holder)
@@ -57,6 +66,12 @@ func _ready() -> void:
 		_anim = ModelAnim.new(model)
 		_anim.one_shot_finished.connect(_on_one_shot_finished)
 		_anim.loop("idle")
+
+	if _character.weapon == "sparks":
+		sparks = SparkOrbit.new()
+		sparks.name = "Sparks"
+		sparks.player = self
+		add_child(sparks)
 
 	# Emit initial state so the HUD initialises.
 	hp_changed.emit(hp, max_hp)
@@ -132,6 +147,8 @@ func apply_knockback(force: Vector3) -> void:
 # ---------------------------------------------------------------------------
 
 func _handle_attack(delta: float) -> void:
+	if weapon() != "bolts":
+		return  # sparks do their own hitting (SparkOrbit)
 	_attack_t = maxf(0.0, _attack_t - delta)
 	if _attack_t > 0.0:
 		return
@@ -143,6 +160,18 @@ func _handle_attack(delta: float) -> void:
 	# Standing still: swing at the target (while running the legs keep going).
 	if _anim and not _walking and _anim.current() != "hit":
 		_anim.once("attack", Tuning.PLAYER_ATTACK_ANIM_SPEED)
+
+
+func weapon() -> String:
+	return _character.weapon if _character else "bolts"
+
+
+func knockback_mult() -> float:
+	return _character.knockback if _character else 1.0
+
+
+func character() -> CharacterDef:
+	return _character
 
 
 ## The closest enemy in range that a shot can actually reach (boulders block
@@ -180,7 +209,7 @@ func _fire_at(target_pos: Vector3) -> void:
 			game.spawn_projectile(global_position + Vector3(0, 16, 0), dir, {
 				"speed": projectile_speed,
 				"damage": damage,
-				"knockback": Tuning.PROJECTILE_KNOCKBACK,
+				"knockback": Tuning.PROJECTILE_KNOCKBACK * knockback_mult(),
 				"pierce": pierce,
 			})
 

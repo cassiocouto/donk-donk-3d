@@ -1,4 +1,5 @@
 extends Node
+class_name CharacterSelect
 ## Character Select — the signature screen.
 ##
 ## A grid of portrait tiles (5 unlocked + locked Frost) on the left; the
@@ -19,6 +20,7 @@ var _turntable: float = 0.0
 var _name_label: Label
 var _role_label: Label
 var _blurb_label: Label
+var _weapon_label: Label
 var _locked_label: Label
 var _preview_container: Control
 var _title_label: Label
@@ -29,7 +31,7 @@ var _nudge: float = 0.0
 
 
 func _ready() -> void:
-	_roster = Roster.all()
+	_roster = Roster.playable()
 	# Start on the last fighter played, else the first available one.
 	_index = -1
 	var last: CharacterDef = RunState.selected_character as CharacterDef
@@ -189,7 +191,7 @@ func _build_preview(root: Control) -> void:
 	text_box.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	text_box.anchor_top = 1.0
 	text_box.anchor_bottom = 1.0
-	text_box.offset_top = -170
+	text_box.offset_top = -214
 	text_box.offset_left = 30
 	text_box.offset_right = -30
 	text_box.add_theme_constant_override("separation", 4)
@@ -207,6 +209,9 @@ func _build_preview(root: Control) -> void:
 	_blurb_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_blurb_label.custom_minimum_size = Vector2(0, 60)
 	text_box.add_child(_blurb_label)
+
+	_weapon_label = UI.label("", 17, UI.ACCENT)
+	text_box.add_child(_weapon_label)
 
 	_locked_label = UI.label("", 24, UI.DANGER)
 	text_box.add_child(_locked_label)
@@ -260,9 +265,16 @@ func _refresh() -> void:
 	_name_label.text = Locale.t(def.name_key)
 	_role_label.text = Locale.t(def.role_key)
 	_blurb_label.text = Locale.t(def.blurb_key)
+	_weapon_label.text = weapon_text(def)
 	_locked_label.text = _locked_text(def)
 
 	_swap_model(def)
+
+
+## The fighter's signature weapon and starting stats, two lines.
+static func weapon_text(def: CharacterDef) -> String:
+	return Locale.t("weapon." + def.weapon) + "\n" + Locale.t("charselect.stats", {
+		"hp": int(def.max_hp), "speed": int(def.move_speed), "damage": int(def.damage)})
 
 
 ## "LOCKED" plus how to unlock, or "" for a playable fighter.

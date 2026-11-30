@@ -36,6 +36,10 @@ func _run() -> void:
 
 	var player: Player = play.get_player()
 	_check("player built", player != null)
+	var donk := Roster.by_id("donk")
+	_check("donk starts with his own stats", player.pierce == donk.pierce
+		and player.max_hp == donk.max_hp and player.move_speed == donk.move_speed
+		and player.weapon() == "bolts" and player.sparks == null)
 	_check("hud built", play._hud != null)
 	_check("first run starts the tutorial", play.tutorial != null
 		and play._hud.tip_text() == Glyphs.t("tut.move"))
@@ -230,9 +234,48 @@ func _run() -> void:
 			stuck += 1
 	_check("no enemy inside a boulder (%d)" % stuck, stuck == 0)
 
+	# --- Pixie: her sparks orbit and zap ---
+	play.queue_free()
+	await _frames(2)
+	await _check_sparks()
+
 	print("SIM ", "PASS" if _fails.is_empty() else "FAIL " + str(_fails))
 	SaveState.delete_file()
 	get_tree().quit(0 if _fails.is_empty() else 1)
+
+
+## Pixie: no bolts, sparks circle her and hurt an enemy they pass through,
+## once per re-hit delay; Split Shot adds a spark.
+func _check_sparks() -> void:
+	RunState.selected_character = Roster.by_id("pixie")
+	var play: Node = load("res://src/states/play.tscn").instantiate()
+	add_child(play)
+	await _frames(4)
+	play.spawner.enabled = false
+	play.clear_stage_entities()
+	var player: Player = play.get_player()
+	var orbit := player.sparks
+	_check("pixie has sparks", orbit != null and orbit.count() == Tuning.SPARK_COUNT)
+	_check("pixie starts with her own stats",
+		player.max_hp == Tuning.PIXIE_MAX_HP and player.weapon() == "sparks")
+	if orbit == null:
+		play.queue_free()
+		return
+	# Park an enemy right under the next spark position (it can't move).
+	var p := orbit.spark_positions()[0]
+	var e: Enemy = play.spawner.spawn_at(Vector3(p.x, player.global_position.y, p.z), 9999.0, 0.0)
+	var hp0 := e.hp
+	await _frames(2)
+	_check("a spark hits an enemy it touches", e.hp < hp0)
+	var hp1 := e.hp
+	await _frames(3)
+	_check("the same enemy isn't re-hit before the cooldown", e.hp == hp1)
+	player.projectile_count += 1
+	_check("split shot adds a spark", orbit.count() == Tuning.SPARK_COUNT + 1)
+	var shots: int = play._projectiles_root.get_child_count()
+	_check("pixie fires no bolts", shots == 0)
+	play.queue_free()
+	await _frames(2)
 
 
 ## [near, far]: free cells on one row with only boulders between them (1-3

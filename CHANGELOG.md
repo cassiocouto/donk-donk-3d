@@ -18,6 +18,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Animations are played by **role** (`idle`, `walk`, `attack`, `hit`, `die`)
   through `ModelAnim`; heroes swing when standing still, flinch when hurt and
   fall when they die; enemies flinch when struck.
+- **Two finished fighters** with their own starting stats and a signature
+  weapon. **Donk** (130 HP, slow): heavy bolts that pierce one enemy and shove
+  hard. **Pixie** (80 HP, quick): no bolts — four **sparks** orbit her and zap
+  whatever they touch; the usual upgrades feed them (Split Shot adds a spark,
+  Velocity spins them faster, Piercing widens the orbit, Quickdraw shortens the
+  re-hit delay).
+- Character Select shows each fighter's weapon and stats; **portraits of the
+  finished fighters are rendered from their models** (dev tool
+  `tools/render_portraits.tscn`, needs a GL context; committed PNGs).
+- Release builds offer only finished fighters (`CharacterDef.finished`); the
+  placeholder ones stay available in debug builds.
 - `tests/smoke_art`: every stable asset path loads and every role maps to a
   real clip; no orphan vendored files; every pack ships its licence.
 

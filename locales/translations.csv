@@ -146,3 +146,6 @@ credits.hint,{confirm} licenses    {back} back,{confirm} licenças    {back} vol
 credits.hint_licenses,{nav} scroll    {back} back,{nav} rolar    {back} voltar
 credits.third_party,Third-party components bundled with the engine:,Componentes de terceiros incluídos na engine:
 credits.third_party_full,Full third-party license texts: https://godotengine.org/license,Textos completos das licenças de terceiros: https://godotengine.org/license
+weapon.bolts,Bolts - aimed shots at the nearest enemy,Virotes - tiros mirados no inimigo mais próximo
+weapon.sparks,Sparks - they orbit you and zap whatever they touch,Faíscas - giram ao seu redor e eletrocutam o que tocam
+charselect.stats,HP {hp}   ·   Speed {speed}   ·   Damage {damage},Vida {hp}   ·   Velocidade {speed}   ·   Dano {damage}
