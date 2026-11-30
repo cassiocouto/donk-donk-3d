@@ -60,10 +60,10 @@ GDScript.
   <https://godotengine.org/download/linux/> and make it runnable:
   ```sh
   cd ~/Downloads
-  unzip Godot_v4.7.1-stable_linux.x86_64.zip
-  chmod +x Godot_v4.7.1-stable_linux.x86_64
-  sudo mv Godot_v4.7.1-stable_linux.x86_64 /usr/local/bin/godot
-  godot --version        # -> 4.7.1.stable.official...
+  unzip Godot_v4.7.2-stable_linux.x86_64.zip
+  chmod +x Godot_v4.7.2-stable_linux.x86_64
+  sudo mv Godot_v4.7.2-stable_linux.x86_64 /usr/local/bin/godot
+  godot --version        # -> 4.7.2.stable.official...
   ```
 - Or via Flatpak:
   ```sh
@@ -320,9 +320,16 @@ _All art below is code-generated placeholder — swap for real art anytime._
 | --- | --- |
 | ![Main menu](docs/screenshots/main_menu.png) | ![Character select](docs/screenshots/character_select.png) |
 
-| Arena | Game Over |
+| Arena — the horde flowing around boulders | Charging the gate |
 | --- | --- |
-| ![Arena](docs/screenshots/arena.png) | ![Game over](docs/screenshots/game_over.png) |
+| ![Arena](docs/screenshots/arena.png) | ![Charging the gate](docs/screenshots/gate.png) |
+
+| Game Over |
+| --- |
+| ![Game over](docs/screenshots/game_over.png) |
+
+Regenerate these with `CAPTURE_DIR=/tmp/shots xvfb-run -a godot --rendering-driver
+opengl3 res://tests/capture_shots.tscn` (needs `xvfb`: `sudo apt install xvfb`).
 
 ---
 

@@ -29,12 +29,7 @@ func _run() -> void:
 	var screens := {
 		"01_main_menu": "res://src/states/main_menu.tscn",
 		"02_character_select": "res://src/states/character_select.tscn",
-		"03_play": "res://src/states/play.tscn",
-		"04_game_over": "res://src/states/game_over.tscn",
 	}
-	# Give Game Over some stats to show.
-	RunState.record_result(83.0, 7, 142)
-
 	for name in screens:
 		var inst: Node = load(screens[name]).instantiate()
 		add_child(inst)
@@ -44,5 +39,106 @@ func _run() -> void:
 		inst.queue_free()
 		await get_tree().process_frame
 
+	await _shoot_play()
+
+	# Give Game Over some stats to show.
+	RunState.record_result(283.0, 14, 642, 3)
+	var over: Node = load("res://src/states/game_over.tscn").instantiate()
+	add_child(over)
+	for _i in 30:
+		await get_tree().process_frame
+	await _shoot("04_game_over")
+	over.queue_free()
+	await get_tree().process_frame
+
 	print("CAPTURE DONE")
 	get_tree().quit()
+
+
+## Two posed gameplay moments in the real play scene:
+##   03_play — mid-run, the horde flowing around a boulder cluster;
+##   05_gate — charging the gate (beam, ring, charge bar) with the horde closing in.
+func _shoot_play() -> void:
+	var play: Node = load("res://src/states/play.tscn").instantiate()
+	add_child(play)
+	for _i in 10:
+		await get_tree().physics_frame
+	play.spawner.enabled = false
+	play.clear_stage_entities()
+	var t: TerrainData = play.get_terrain()
+	var player: Player = play.get_player()
+	player.max_hp = 1.0e6  # posing, not playing: don't die mid-shot
+	player.heal(1.0e6)
+	RunState.run_time = 95.0
+
+	# 03: next to the rockiest open cell, enemies converging from all sides.
+	var c := t.cell_center(_rocky_cell(t))
+	player.global_position = Vector3(c.x, play.terrain_height(c.x, c.y), c.y)
+	play.snap_camera()
+	_surround(play, player.global_position, 140.0, 320.0, 45)
+	for _i in 50:
+		await get_tree().physics_frame
+	await _shoot("03_play")
+
+	# 05: inside the gate ring, 60% charged, the horde piling in.
+	play.clear_stage_entities()
+	var gate: Gate = play.get_gate()
+	# Gates sit far from the start, often near the map edge: put the camera on
+	# the map-centre side so it looks at the arena, not past the wall.
+	var inward := Vector3(-gate.global_position.x, 0, -gate.global_position.z).normalized()
+	play._camera_yaw = atan2(inward.x, inward.z)
+	player.global_position = gate.global_position + inward * 55.0
+	play.snap_camera()
+	await get_tree().physics_frame
+	gate.interact()
+	gate.advance(Tuning.GATE_CHARGE_TIME * 0.6)
+	_surround(play, gate.global_position, 150.0, 330.0, 50)
+	for _i in 40:
+		await get_tree().physics_frame
+	await _shoot("05_gate")
+
+	play.queue_free()
+	await get_tree().process_frame
+
+
+## Spawn `n` enemies at free points on a ring around `centre`.
+func _surround(play: Node, centre: Vector3, r_min: float, r_max: float, n: int) -> void:
+	var t: TerrainData = play.get_terrain()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1234
+	var placed := 0
+	for _try in n * 10:
+		if placed >= n:
+			break
+		var a := rng.randf() * TAU
+		var d := rng.randf_range(r_min, r_max)
+		var p := centre + Vector3(cos(a) * d, 0, sin(a) * d)
+		if t.circle_blocked(Vector2(p.x, p.z), Tuning.ENEMY_RADIUS):
+			continue
+		play.spawner.spawn_at(p, Tuning.enemy_hp(RunState.run_time), 70.0)
+		placed += 1
+
+
+## The free cell (with a clear 3x3 around it) that has the most boulders
+## within 6 cells — a good spot to show off the obstacles.
+func _rocky_cell(t: TerrainData) -> Vector2i:
+	var best := t.start_cell
+	var best_n := -1
+	for z in range(8, t.grid_size - 8):
+		for x in range(8, t.grid_size - 8):
+			var c := Vector2i(x, z)
+			var clear := true
+			for dz in range(-1, 2):
+				for dx in range(-1, 2):
+					clear = clear and not t.is_blocked_cell(c + Vector2i(dx, dz))
+			if not clear:
+				continue
+			var n := 0
+			for dz in range(-6, 7):
+				for dx in range(-6, 7):
+					if t.is_blocked_cell(c + Vector2i(dx, dz)):
+						n += 1
+			if n > best_n:
+				best_n = n
+				best = c
+	return best
