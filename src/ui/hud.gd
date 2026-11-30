@@ -29,6 +29,8 @@ var _banner_sub: Label
 var _banner_t: float = 0.0
 var _fade: ColorRect
 var _flash: ColorRect
+var _toast: Label
+var _toast_t: float = 0.0
 
 
 func _ready() -> void:
@@ -159,6 +161,14 @@ func _build() -> void:
 	_banner_sub.visible = false
 	root.add_child(_banner_sub)
 
+	# --- Toast (unlocks; under the timer) ---
+	_toast = UI.label("", 26, Color("#80d0f0"))
+	_toast.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_toast.anchor_right = 1.0
+	_toast.offset_top = 64
+	_toast.visible = false
+	root.add_child(_toast)
+
 	# --- Hurt vignette ---
 	_vignette = ColorRect.new()
 	_vignette.color = Color(0.8, 0.1, 0.1, 0.0)
@@ -185,6 +195,10 @@ func _process(delta: float) -> void:
 	if _hurt_t > 0.0:
 		_hurt_t = maxf(0.0, _hurt_t - delta)
 		_vignette.color.a = 0.45 * (_hurt_t / 0.4)
+	if _toast_t > 0.0:
+		_toast_t = maxf(0.0, _toast_t - delta)
+		_toast.modulate.a = clampf(_toast_t / 0.5, 0.0, 1.0)
+		_toast.visible = _toast_t > 0.0
 	if _banner_t > 0.0:
 		_banner_t = maxf(0.0, _banner_t - delta)
 		var a := clampf(_banner_t / 0.5, 0.0, 1.0)  # fade out over the last 0.5 s
@@ -247,6 +261,18 @@ func flash_white() -> void:
 	_flash.color.a = 0.75
 	create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS).tween_property(
 		_flash, "color:a", 0.0, 0.4)
+
+
+## A short announcement under the timer (e.g. a fighter unlocked).
+func show_toast(text: String) -> void:
+	_toast.text = text
+	_toast.visible = true
+	_toast.modulate.a = 1.0
+	_toast_t = Tuning.TOAST_TIME
+
+
+func toast_text() -> String:
+	return _toast.text if _toast.visible else ""
 
 
 ## Cut to black and fade back in (masks the stage swap).

@@ -133,6 +133,27 @@ func _run() -> void:
 	await _press("ui_confirm_key")
 	ok = _expect("resume from the list", resumed[0]) and ok
 
+	# Game Over marks the stats this run beat, and shows the best run.
+	RunState.record_result(61.0, 3, 20, 2)
+	var go: Node = load("res://src/states/game_over.tscn").instantiate()
+	add_child(go)
+	await get_tree().process_frame
+	ok = _expect("game over marks a new best",
+		go._stat_labels["time"]["mark"].text == Locale.t("gameover.new_best")) and ok
+	ok = _expect("game over shows the best run", go._best_label.text.contains("01:01")) and ok
+	go.queue_free()
+
+	# Character Select explains how to unlock a locked fighter.
+	var cs: Node = load("res://src/states/character_select.tscn").instantiate()
+	add_child(cs)
+	await get_tree().process_frame
+	var frost_i := Roster.all().map(func(d): return d.id).find("frost")
+	cs._set_index(frost_i)
+	ok = _expect("locked fighter shows its unlock condition",
+		cs._locked_label.text.contains(str(Tuning.FROST_UNLOCK_STAGE))) and ok
+	cs.queue_free()
+	await get_tree().process_frame
+
 	var t := Glyphs.t("play.hint")
 	ok = _expect("no unfilled placeholder in prompts", not t.contains("{")) and ok
 	menu.queue_free()

@@ -30,11 +30,17 @@ var _nudge: float = 0.0
 
 func _ready() -> void:
 	_roster = Roster.all()
-	# Start on the first unlocked fighter.
+	# Start on the last fighter played, else the first available one.
+	_index = -1
+	var last: CharacterDef = RunState.selected_character as CharacterDef
 	for i in _roster.size():
-		if _roster[i].unlocked:
+		if last and _roster[i].id == last.id and SaveState.is_available(_roster[i]):
 			_index = i
-			break
+	if _index < 0:
+		for i in _roster.size():
+			if SaveState.is_available(_roster[i]):
+				_index = i
+				break
 
 	add_child(MenuBackdrop.new())
 
@@ -94,12 +100,13 @@ func _build_grid(root: Control) -> void:
 		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		portrait.custom_minimum_size = Vector2(96, 96)
 		portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		if not def.unlocked:
+		var available := SaveState.is_available(def)
+		if not available:
 			portrait.modulate = Color(0.6, 0.66, 0.78, 0.8)
 		vb.add_child(portrait)
 
 		var name_l := UI.label(Locale.t(def.name_key), 18,
-			UI.DIM if not def.unlocked else UI.TEXT)
+			UI.DIM if not available else UI.TEXT)
 		vb.add_child(name_l)
 
 		# Hover / click to highlight.
@@ -253,9 +260,19 @@ func _refresh() -> void:
 	_name_label.text = Locale.t(def.name_key)
 	_role_label.text = Locale.t(def.role_key)
 	_blurb_label.text = Locale.t(def.blurb_key)
-	_locked_label.text = Locale.t("charselect.locked") if not def.unlocked else ""
+	_locked_label.text = _locked_text(def)
 
 	_swap_model(def)
+
+
+## "LOCKED" plus how to unlock, or "" for a playable fighter.
+func _locked_text(def: CharacterDef) -> String:
+	if SaveState.is_available(def):
+		return ""
+	var t := Locale.t("charselect.locked")
+	if def.unlock_stage > 0:
+		t += "\n" + Locale.t("charselect.unlock_hint", {"n": def.unlock_stage})
+	return t
 
 
 func _swap_model(def: CharacterDef) -> void:
@@ -266,7 +283,7 @@ func _swap_model(def: CharacterDef) -> void:
 	var scene: PackedScene = load(def.model_path())
 	if scene:
 		var model := scene.instantiate()
-		if not def.unlocked:
+		if not SaveState.is_available(def):
 			_tint_icy(model)
 		_model_holder.add_child(model)
 
@@ -320,8 +337,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _confirm() -> void:
 	var def := _roster[_index]
-	if not def.unlocked:
-		_nudge = 1.0  # denied nudge
+	if not SaveState.is_available(def):
+		_nudge = 1.0  # denied nudge (the panel already says how to unlock)
 		return
 	RunState.selected_character = def
 	SceneManager.change_to(SceneManager.PLAY)

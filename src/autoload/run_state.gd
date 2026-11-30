@@ -3,8 +3,9 @@ extends Node
 ##
 ## The chosen character survives Character Select -> Play -> Game Over -> Retry.
 ## The live run's stage (and the enemies following you through a gate) live
-## here too. The last run's stats survive Play -> Game Over. Nothing here is persisted to
-## disk; it is purely the baton passed between scenes.
+## here too. The last run's stats survive Play -> Game Over. Nothing here is
+## persisted itself — `record_result` hands the run to SaveState, which keeps
+## the bests on disk.
 
 ## The CharacterDef the player selected. Set by Character Select, read by Play.
 var selected_character: Resource = null
@@ -20,11 +21,14 @@ var stage: int = 1
 var carried_enemies: Array = []
 
 ## Stats from the most recently finished run, populated on death and read by the
-## Game Over screen.
+## Game Over screen. (Bests across runs live in SaveState, on disk.)
 var last_time_survived: float = 0.0
 var last_level: int = 1
 var last_kills: int = 0
 var last_stage: int = 1
+## Which bests the last run beat ({time, stage, level, kills} -> bool), from
+## SaveState.record_run. Read by Game Over for its "new best" marks.
+var last_beat: Dictionary = {}
 
 
 ## Fresh run: clock at 0, stage 1, nothing carried. Called by Play on entry.
@@ -39,3 +43,4 @@ func record_result(time_survived: float, level: int, kills: int, stage_reached: 
 	last_level = level
 	last_kills = kills
 	last_stage = stage_reached
+	last_beat = SaveState.record_run(time_survived, level, kills, stage_reached)

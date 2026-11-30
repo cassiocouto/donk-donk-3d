@@ -1,5 +1,6 @@
 extends Node
-## Game Over: dim arena backdrop, a big "You Died", the run's stats, and a
+## Game Over: dim arena backdrop, a big "You Died", the run's stats (each
+## marked "NEW BEST" when it beat the saved record), the best run so far, and a
 ## Retry (same character) / Main Menu choice.
 
 var _options := [
@@ -10,6 +11,8 @@ var _index: int = 0
 var _rows: Array[Label] = []
 var _caret_t: float = 0.0
 var _stat_labels := {}
+var _best_label: Label
+var _best_params := {}
 
 
 func _ready() -> void:
@@ -44,7 +47,7 @@ func _ready() -> void:
 
 	# Stats grid: value (left) / label (right).
 	var grid := GridContainer.new()
-	grid.columns = 2
+	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 24)
 	grid.add_theme_constant_override("v_separation", 8)
 	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -54,6 +57,12 @@ func _ready() -> void:
 	_add_stat_row(grid, "stage", str(RunState.last_stage), "gameover.stage")
 	_add_stat_row(grid, "level", str(RunState.last_level), "gameover.level")
 	_add_stat_row(grid, "kills", str(RunState.last_kills), "gameover.kills")
+
+	var t := int(SaveState.best_time)
+	_best_label = UI.label("", 20, UI.DIM)
+	_best_params = {"time": "%02d:%02d" % [t / 60, t % 60], "stage": SaveState.best_stage,
+		"level": SaveState.best_level}
+	box.add_child(_best_label)
 
 	var spacer2 := Control.new()
 	spacer2.custom_minimum_size = Vector2(0, 20)
@@ -76,7 +85,12 @@ func _add_stat_row(grid: GridContainer, key: String, value: String, label_key: S
 	var l := UI.label("", 26, UI.DIM)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	grid.add_child(l)
-	_stat_labels[key] = {"label": l, "label_key": label_key}
+	# "NEW BEST" when this run beat the saved record for the stat.
+	var mark := UI.label("", 18, UI.ACCENT2)
+	mark.custom_minimum_size = Vector2(110, 0)
+	grid.add_child(mark)
+	_stat_labels[key] = {"label": l, "label_key": label_key, "mark": mark,
+		"beat": bool(RunState.last_beat.get(key, false))}
 
 
 func _process(delta: float) -> void:
@@ -86,7 +100,10 @@ func _process(delta: float) -> void:
 
 func _refresh() -> void:
 	for key in _stat_labels:
-		_stat_labels[key]["label"].text = Locale.t(_stat_labels[key]["label_key"])
+		var row: Dictionary = _stat_labels[key]
+		row["label"].text = Locale.t(row["label_key"])
+		row["mark"].text = Locale.t("gameover.new_best") if row["beat"] else ""
+	_best_label.text = Locale.t("gameover.best", _best_params)
 	_update_rows()
 
 

@@ -230,6 +230,11 @@ func _run() -> void:
 	await _interact()
 	await _frames(3)
 	_check("second gate -> stage 3", RunState.stage == 3 and play.get_gate() != g2)
+	var frost := Roster.by_id("frost")
+	_check("frost unlocked iff stage %d reached (saved)" % Tuning.FROST_UNLOCK_STAGE,
+		SaveState.is_available(frost) == (RunState.stage >= Tuning.FROST_UNLOCK_STAGE))
+	_check("unlock toast on the HUD", RunState.stage != Tuning.FROST_UNLOCK_STAGE
+		or play._hud.toast_text().contains(Locale.t(frost.name_key)))
 	_check("nobody inside -> nobody followed", play._enemies_root.get_child_count() == 0)
 
 	play.queue_free()

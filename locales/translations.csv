@@ -58,7 +58,7 @@ char.fern.role,Thornguard,Guarda-Espinhos
 char.fern.blurb,"Grows the battlefield in her favour, one vine at a time.","Faz o campo de batalha crescer a seu favor, um cipó por vez."
 char.frost.name,Frost,Frost
 char.frost.role,Frozen Warden,Sentinela Congelada
-char.frost.blurb,Sealed in ice for now - shatters loose in a future update.,Selada no gelo por enquanto - se libertará em uma atualização futura.
+char.frost.blurb,"Thawed from the old ice. Cold, patient and very hard to stop.","Descongelada do gelo antigo. Fria, paciente e muito difícil de parar."
 hud.stage,STAGE,FASE
 gate.activate,Activate the gate    [{interact}],Ativar o portão    [{interact}]
 gate.charging,Charging... stay inside the ring!,Carregando... fique dentro do anel!
@@ -122,3 +122,7 @@ settings.off,Off,Desligado
 settings.hint,{nav} choose    {adjust} change    {back} back,{nav} escolher    {adjust} alterar    {back} voltar
 lang.en,English,English
 lang.pt_BR,Português (BR),Português (BR)
+charselect.unlock_hint,Reach stage {n} in any run to unlock,Chegue à fase {n} em qualquer partida para desbloquear
+unlock.toast,New fighter unlocked: {name}!,Novo lutador desbloqueado: {name}!
+gameover.new_best,NEW BEST,RECORDE
+gameover.best,Best run:  {time}  ·  stage {stage}  ·  level {level},Melhor partida:  {time}  ·  fase {stage}  ·  nível {level}

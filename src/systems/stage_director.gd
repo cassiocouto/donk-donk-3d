@@ -168,6 +168,9 @@ func _advance_stage(carried: Array, gem_xp: int = 0) -> void:
 	get_tree().paused = false
 	if gem_xp > 0:
 		game.get_player().gain_xp(gem_xp)
+	for def in SaveState.note_stage_reached(RunState.stage):
+		if hud:
+			hud.show_toast(Locale.t("unlock.toast", {"name": Locale.t(def.name_key)}))
 	if hud:
 		hud.fade_in()
 		hud.show_banner(Locale.t("stage.banner", {"n": RunState.stage}),

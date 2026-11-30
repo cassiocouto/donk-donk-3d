@@ -123,6 +123,7 @@ const GATE_CARRY_RING_MAX := 240.0
 const GATE_POINTER_HIDE_DIST := 280.0
 
 # --- Stages ----------------------------------------------------------------
+const TOAST_TIME := 3.5         # seconds an unlock toast stays on the HUD
 ## Reaching this stage in any run unlocks Frost for good.
 const FROST_UNLOCK_STAGE := 3
 const GATE_DOOR_TIME := 0.9     # door slam + gem vacuum before the summary (sim paused)
