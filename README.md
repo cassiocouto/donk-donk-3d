@@ -158,12 +158,14 @@ path.
 | Screen | Gamepad | Keyboard / Mouse |
 | --- | --- | --- |
 | **Splash** | Any button | Any key / click |
-| **Main Menu** | Stick/D-pad · **A** select · **X** language · **B** back | ↑/↓ or W/S · Enter select · **L** language · Esc quit |
+| **Main Menu** (Start / Settings / Credits / Quit) | Stick/D-pad · **A** select · **X** language · **B** back | ↑/↓ or W/S · Enter select · **L** language · Esc quit |
+| **Settings** | Stick/D-pad pick · **left/right** change · **A** toggle · **B** back | ↑/↓ pick · ←/→ change · Enter toggle · Esc back |
 | **Character Select** | Stick/D-pad · **A** confirm · **B** back | Arrows / WASD · mouse hover · Enter confirm · Esc back |
 | **Arena** | Left stick move · **A** use the gate · **right stick / LB-RB** rotate camera · **Start** pause · **Back** debug overlay¹ | WASD / Arrows · **F** use the gate · **Q/E** rotate camera · Esc pause · **F10** retro · **F3** debug overlay¹ |
 | **Stage clear** | **A** continue | Enter / **F** continue |
 | **Level-up** | D-pad/stick pick · **A** choose | ←/→ pick · Enter or **1/2/3** · mouse |
-| **Pause** | **B / Start** resume · **Y** quit to menu | Esc resume · **Q** quit to menu |
+| **Pause** (Resume / Settings / Quit) | Stick/D-pad · **A** select · **B / Start** resume · **Y** quit to menu | ↑/↓ · Enter select · Esc resume · **Q** quit to menu |
+| **Credits** | **A** licences · **B** back | Enter licences · Esc back |
 | **Game Over** | Stick/D-pad · **A** select | ↑/↓ · Enter select |
 
 ¹ Debug builds only (editor / `--debug` exports): FPS, draw calls, entity
@@ -176,7 +178,14 @@ stage, tougher, and every gem still on the floor is vacuumed into you. A
 stage-clear summary waits for **A** before the next map loads. An arrow at the screen edge points to an off-screen gate. Movement is **camera-relative**, so
 rotating the camera keeps "up" heading away from it. Bindings live in the
 **Input Map** (`project.godot`), not hard-coded scancodes, so they're easy to
-rebind or extend.
+rebind or extend. On-screen prompts **follow the device you last touched** —
+"A" on a gamepad, "Enter"/"F" on the keyboard.
+
+Your **settings, best run and unlocks are saved** to `user://save.cfg`
+(on Linux: `~/.local/share/godot/app_userdata/Donk Donk/`). Delete it to start
+fresh. **Frost** unlocks the first time you reach **stage 3**. The first run
+shows short tips until you reach stage 2, and the game pauses itself if the
+window loses focus or the controller disconnects.
 
 ---
 
@@ -190,14 +199,18 @@ assets/                  GENERATED placeholders (committed, regenerable)
   env/                   arena.tscn (sky/moon/walls) + terrain_<i>.tscn/.tres
 locales/                 translations.csv (en, pt_BR) + imported .translation
 src/
-  autoload/              SceneManager, Locale, GameConfig, RunState (singletons)
+  autoload/              GameConfig, Locale, Glyphs, SaveState, RunState, SceneManager
   data/                  CharacterDef, roster, tuning, upgrades, terrain_data, maps
-  entities/              player, enemy, projectile, gem, gate, fx, collision layers
-  systems/               stage_director, spawner, flow_field, crowd
-  states/                boot, splash, main_menu, character_select, play, game_over
-  ui/                    ui palette, menu_backdrop, hud, level_up, pause_menu
+  entities/              player, enemy, projectile, gem, gate, boulder field, fx,
+                         damage numbers, collision layers
+  systems/               stage_director, spawner, flow_field, crowd, tutorial
+  states/                boot, splash, main_menu, character_select, play, game_over,
+                         credits
+  ui/                    ui palette, menu_backdrop, hud, level_up, pause_menu,
+                         settings_menu, stage_summary, debug_overlay
 tools/                   Placeholder + terrain/map generators (dev-only, never shipped)
-tests/                   Headless smoke tests (menus, play, map, flow field, gate)
+tests/                   Headless smoke tests (menus, play, map, flow field, gate, save)
+CREDITS.md               Who/what made the game (mirrored on the Credits screen)
 docs/                    Notes
 ```
 
@@ -335,6 +348,10 @@ _All art below is code-generated placeholder — swap for real art anytime._
 | Stage clear | Game Over |
 | --- | --- |
 | ![Stage clear](docs/screenshots/stage_clear.png) | ![Game over](docs/screenshots/game_over.png) |
+
+| Settings | Credits |
+| --- | --- |
+| ![Settings](docs/screenshots/settings.png) | ![Credits](docs/screenshots/credits.png) |
 
 Regenerate these with `CAPTURE_DIR=/tmp/shots xvfb-run -a godot --rendering-driver
 opengl3 res://tests/capture_shots.tscn` (needs `xvfb`: `sudo apt install xvfb`).

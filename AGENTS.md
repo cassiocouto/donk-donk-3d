@@ -68,13 +68,14 @@ or GPU needed for the core loop). Run from the repo root.
 godot --headless --import
 
 # Smoke tests — MUST stay green before committing
-./tests/run_headless.sh                 # runs both, uses `godot` on PATH
+./tests/run_headless.sh                 # runs them all, uses `godot` on PATH
 ./tests/run_headless.sh /path/to/godot  # or point at a specific binary
 godot --headless res://tests/smoke_menus.tscn   # screens build
 godot --headless res://tests/smoke_play.tscn    # loop: spawns, kills, xp, level-up, juice
 godot --headless res://tests/smoke_map.tscn     # maps: reachability, boulder mask, corridor
 godot --headless res://tests/smoke_flow.tscn    # flow field always leads to the player
 godot --headless res://tests/smoke_gate.tscn    # gate: charge, close, next stage, carried
+godot --headless res://tests/smoke_save.tscn    # save file: settings, bests, unlocks
 
 # Regenerate ALL placeholder assets (idempotent)
 godot --headless --script res://tools/gen_headless.gd
@@ -103,8 +104,8 @@ unzip g.zip && chmod +x Godot_v4.7.2-stable_linux.x86_64
 
 ## Gotchas (these WILL bite — read them)
 
-- **Autoloads only exist when running a real scene.** `Locale`, `SceneManager`,
-  `GameConfig`, `RunState` are NOT available in a `--script` run (a bare
+- **Autoloads only exist when running a real scene.** `GameConfig`, `Locale`,
+  `Glyphs`, `SaveState`, `RunState`, `SceneManager` are NOT available in a `--script` run (a bare
   `SceneTree`). Write headless tests as a **scene** (`res://tests/*.tscn`) run
   via `godot --headless res://…`, not `--script`.
 - **Headless uses a dummy renderer.** Errors like `Parameter "m" is null` /
@@ -153,6 +154,16 @@ unzip g.zip && chmod +x Godot_v4.7.2-stable_linux.x86_64
   that must animate then needs `Tween.TWEEN_PAUSE_PROCESS` or
   `PROCESS_MODE_ALWAYS`, and the swap itself is connected `CONNECT_DEFERRED`
   (it frees nodes from inside an input callback).
+- **Tests must not touch the player's save.** Start every test scene with
+  `SaveState.use_file("user://<test>.cfg")` and end with
+  `SaveState.delete_file()`. Changing any setting (GameConfig / Locale)
+  writes the active save file — that's the design, not a bug.
+- **Prompts go through `Glyphs.t()`.** A string naming a button uses a
+  placeholder (`[{interact}]`, `{confirm}`) and is rendered with `Glyphs.t`,
+  never `Locale.t`; screens refresh on `Glyphs.device_changed`. Hard-coding
+  "A" or "Enter" breaks the device-following prompts.
+- **`run_headless.sh` fails on any `SCRIPT ERROR`**, not just on failed
+  checks — a null autoload once slipped through as a pass. CI runs that script.
 - **Difficulty time is `RunState.run_time`** (read via `game.get_run_time()`),
   not a per-scene timer — it must never reset between stages.
 - **A parse error hangs a test scene** (it never reaches `quit()`).
@@ -169,20 +180,21 @@ unzip g.zip && chmod +x Godot_v4.7.2-stable_linux.x86_64
 ## Repo map
 
 ```
-src/autoload/   SceneManager, Locale, GameConfig, RunState (singletons)
+src/autoload/   GameConfig, Locale, Glyphs, SaveState, RunState, SceneManager
 src/data/       CharacterDef, roster (SOURCE OF TRUTH), tuning (ALL gameplay +
                 map-gen numbers), upgrades, terrain_data, maps (count/paths)
 src/entities/   player, enemy, projectile, gem, gate, boulder_field, fx, fx_ring,
                 damage_number, collision_layers
-src/systems/    stage_director (stage + gate + flow), spawner, flow_field, crowd
-src/states/     boot, splash, main_menu, character_select, play, game_over (.gd + .tscn)
+src/systems/    stage_director (stage + gate + flow), spawner, flow_field, crowd,
+                tutorial
+src/states/     boot, splash, main_menu, character_select, play, game_over, credits
 src/ui/         ui (palette), menu_backdrop, hud, level_up, pause_menu,
-                stage_summary, debug_overlay
+                settings_menu, stage_summary, debug_overlay
 locales/        translations.csv (en, pt_BR) + imported .translation
 assets/         GENERATED placeholders + terrain_<i>.tscn/.tres (committed, regenerable)
 tools/          placeholder_gen.gd + map_gen.gd (logic); *_headless.gd (CLI) and
                 gen_placeholders.gd / gen_map.gd (editor) — dev-only, not exported
-tests/          smoke_menus, smoke_play, smoke_map, smoke_flow, smoke_gate,
+tests/          smoke_menus, smoke_play, smoke_map, smoke_flow, smoke_gate, smoke_save,
                 capture_shots, run_headless.sh
 ```
 

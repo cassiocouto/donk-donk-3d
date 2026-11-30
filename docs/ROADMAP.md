@@ -70,19 +70,20 @@ Game feel ("juice"):
       maps; the ground tint cycles).
 - [x] Debug overlay (FPS, enemy count, flow-field rebuilds) behind a dev key.
 
-## 0.3.0 — Packaging (menus, save, onboarding)
+## 0.3.0 — Packaging (menus, save, onboarding) ✅ released 2026-11-30
 
-- [ ] **`SaveState` autoload** (`user://`): settings, best run, unlocks.
-- [ ] **Settings screen** (Main Menu + Pause): language, fullscreen/resolution,
-      retro toggle, screen shake, volume sliders (wired, silent until 0.8.0).
-- [ ] **Frost's unlock condition** (e.g. reach stage 3), shown on Character
+- [x] **`SaveState` autoload** (`user://`): settings, best run, unlocks.
+- [x] **Settings screen** (Main Menu + Pause): language, fullscreen, retro
+      toggle, screen shake, volume sliders (wired, silent until 0.8.0).
+      A resolution picker was left out — the window is freely resizable.
+- [x] **Frost's unlock condition** (reach stage 3), shown on Character
       Select, persisted.
-- [ ] **Input glyphs follow the active device** (gamepad vs keyboard prompts).
-- [ ] **First-run tutorial**: contextual hints ("follow the beam", "stay in the
+- [x] **Input glyphs follow the active device** (gamepad vs keyboard prompts).
+- [x] **First-run tutorial**: contextual hints ("follow the beam", "stay in the
       ring", "press A to close the door").
-- [ ] **Auto-pause** on window focus loss and on controller disconnect.
-- [ ] Version string on the main menu; credits screen (reads `CREDITS.md`
-      entries through i18n keys).
+- [x] **Auto-pause** on window focus loss and on controller disconnect.
+- [x] Version string on the main menu; credits screen (entries mirrored from
+      `CREDITS.md` through i18n keys) with the engine's licence page.
 
 ## 0.4.0 — Real art: open-licensed models + one complete scenario
 

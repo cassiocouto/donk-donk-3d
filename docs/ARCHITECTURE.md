@@ -352,14 +352,19 @@ The `tools/` layer reading the same `src/data/` as the game is the key trick
 that keeps generated assets from drifting out of sync with the game — there is
 literally one roster, one map count, one arena size.
 
-### The four autoloads
+### The six autoloads
+
+Listed in load order (`project.godot`) — later ones may use earlier ones in
+`_ready()`:
 
 | Autoload | File | Responsibility | Why global |
 | --- | --- | --- | --- |
-| `SceneManager` | [scene_manager.gd](../src/autoload/scene_manager.gd) | Swap screens with a fade | Something must outlive the screen being destroyed |
-| `RunState` | [run_state.gd](../src/autoload/run_state.gd) | The baton passed between screens | Chosen character and run results must survive the swap |
+| `GameConfig` | [game_config.gd](../src/autoload/game_config.gd) | Live settings: fullscreen, retro, shake, bus volumes; `changed` signal | Display/feel state is global |
 | `Locale` | [locale.gd](../src/autoload/locale.gd) | Translation + language cycling | Any screen can change language; all must react |
-| `GameConfig` | [game_config.gd](../src/autoload/game_config.gd) | Fullscreen, retro toggle, version | Display state is global |
+| `Glyphs` | [glyphs.gd](../src/autoload/glyphs.gd) | Button prompts for the last-used device | Every prompt must agree on "A" vs "Enter" |
+| `SaveState` | [save_state.gd](../src/autoload/save_state.gd) | `user://save.cfg`: settings, bests, unlocks, tutorial | The only thing that outlives the process |
+| `RunState` | [run_state.gd](../src/autoload/run_state.gd) | The baton passed between screens | Chosen character and run results must survive the swap |
+| `SceneManager` | [scene_manager.gd](../src/autoload/scene_manager.gd) | Swap screens with a fade | Something must outlive the screen being destroyed |
 
 `RunState` is worth dwelling on because it's the classic beginner question —
 *"how do I pass data between scenes?"* The answer in Godot is: you don't hand it
@@ -372,8 +377,24 @@ Play ──writes──▶ RunState.last_time/level/kills/stage ──reads─�
 Game Over "Retry" ──▶ Play  (selected_character is still there, untouched)
 ```
 
-Note it's deliberately **not** saved to disk. Persistence is a roadmap item and
-would be a separate `SaveState` autoload.
+`RunState` itself is **not** saved — it's the in-memory baton. What must
+survive a restart lives in **`SaveState`**, a `ConfigFile` at
+`user://save.cfg`:
+
+```
+[settings] locale, fullscreen, retro, screen_shake   [volume] Master, Music, SFX
+[best]     time, stage, level, kills                  [progress] runs, unlocks, tutorial_done
+```
+
+Settings flow one way: screens change **GameConfig / Locale** (which apply
+the change live and emit `changed` / `locale_changed`); SaveState listens and
+writes the file. On start SaveState loads the file and applies it back to them
+(with an `_applying` guard so that doesn't re-save). So no screen ever "saves
+settings" — it just changes them. Progress goes through explicit calls:
+`RunState.record_result → SaveState.record_run` (bests),
+`SaveState.note_stage_reached(stage)` (unlocks, called on each new stage) and
+`finish_tutorial()`. Test scenes call `SaveState.use_file("user://<test>.cfg")`
+first, so a test run never touches the player's save.
 
 ### The code-built-tree style
 
@@ -401,7 +422,9 @@ and attaching a script. Just keep the `SceneManager` contract.
 flowchart LR
     Boot["boot.tscn<br/>(main scene)"] --> Splash
     Splash["splash<br/>logo, 6s or any key"] --> Menu
-    Menu["main_menu<br/>Start / Quit"] --> Select
+    Menu["main_menu<br/>Start / Settings / Credits / Quit"] --> Select
+    Menu --> Credits["credits<br/>+ licence page"]
+    Credits -.back.-> Menu
     Select["character_select<br/>pick a fighter"] --> Play
     Select -.back.-> Menu
     Play["play<br/>THE GAME"] --> Over
@@ -440,7 +463,16 @@ is the most involved non-gameplay screen: a portrait grid on the left, and on
 the right a live 3D model on a turntable rendered through a `SubViewport`, with
 the fighter's localized name, role and blurb. Locked fighters (currently just
 Frost) can be highlighted but not confirmed — confirming plays a "denied" shake
-via the `_nudge` variable.
+via the `_nudge` variable — and the panel says how to unlock them
+(`CharacterDef.unlock_stage`). "Locked" is `SaveState.is_available(def)`:
+unlocked by default in the roster, or earned and saved. The screen reopens on
+the fighter you last played.
+
+**Credits** ([credits.gd](../src/states/credits.gd)) mirrors `CREDITS.md`, and
+its licence page shows the Godot Engine MIT text and the bundled third-party
+components straight from `Engine.get_license_text()` /
+`get_copyright_info()`, so an exported build always carries the right
+notices.
 
 ---
 
@@ -1115,7 +1147,46 @@ map and its tier, and the engine time scale.
 
 The play scene owns the pause *state* (`_overlay_open`); the overlays just emit
 a signal and free themselves. That keeps the "is the game running" question
-answerable in one place.
+answerable in one place. `play.auto_pause()` opens the pause menu when the
+window loses focus (`NOTIFICATION_APPLICATION_FOCUS_OUT`) or a controller
+disconnects (`Input.joy_connection_changed`) — unless something already holds
+the game (another overlay, the level-up beat, the stage exit, death).
+
+**Overlays stack by input order.** The pause menu is a list (Resume / Settings
+/ Quit); Settings is a child overlay of whoever opened it (pause or main menu).
+Godot delivers `_unhandled_input` to children before parents, so the settings
+overlay sees each press first and calls `set_input_as_handled()`; the parent
+also checks `if settings: return` for safety.
+
+### Settings
+
+[`settings_menu.gd`](../src/ui/settings_menu.gd) is a row list — language,
+fullscreen, retro filter, screen shake, Master/Music/SFX volume. Up/Down picks,
+Left/Right changes, A toggles. It never stores anything itself: each change
+calls a GameConfig / Locale setter (applied live — the play scene re-routes its
+render when `retro` changes) and SaveState persists it. The audio buses exist
+(GameConfig creates `Music` and `SFX` at startup) but stay silent until the
+audio pass.
+
+### Button prompts follow the device
+
+[`Glyphs`](../src/autoload/glyphs.gd) watches `_input` (with
+`PROCESS_MODE_ALWAYS`, so it keeps working over paused menus): a joypad button
+or a stick pushed past `GLYPH_AXIS_THRESHOLD` means gamepad, a key or click
+means keyboard. Prompt strings carry placeholders — `"Activate the gate
+[{interact}]"` — that `Glyphs.t(key)` fills from `glyph.pad.*` / `glyph.kb.*`
+translation keys, so the names localise too. Screens refresh on
+`device_changed` exactly as they do on `locale_changed`. It starts on the pad
+when one is connected: controller-first.
+
+### First-run tutorial
+
+[`tutorial.gd`](../src/systems/tutorial.gd) is a play-scene child created only
+while `SaveState.tutorial_done` is false. It observes the run — gate state,
+player in the ring, time — and asks the HUD to show each tip once (move, find
+the gate, start it, hold the ring, close the door). Reaching stage 2 calls
+`SaveState.finish_tutorial()` and the node frees itself. It never changes
+gameplay.
 
 ### The palette
 
@@ -1136,8 +1207,8 @@ game uses.
 ### HUD
 
 [`hud.gd`](../src/ui/hud.gd) is pure display: a full-width XP bar, an HP bar,
-level, stage number, timer, kill count, a red vignette flashed on hurt, and the
-gate widgets — charge bar with a context prompt, the off-screen edge pointer,
+level, stage number, timer, kill count, a red vignette flashed on hurt, an
+unlock toast, the tutorial tip panel, and the gate widgets — charge bar with a context prompt, the off-screen edge pointer,
 the "Stage N" banner and a fade from black after a stage swap. It has no
 references to the player or gate — the play scene and stage director push
 values into it.
@@ -1309,8 +1380,11 @@ Honest notes on where the current design will strain — most already tracked in
   crowd squeezed into a chokepoint still overlaps somewhat.
 - **Characters are cosmetic.** All six play identically — only the palette and
   strings differ. Per-character stats are a roadmap item.
-- **Nothing persists.** No save file at all: settings, unlocks and best runs are
-  lost on quit.
+- **The save has no migration yet.** `SaveState` writes a `format` number but
+  reads keys with defaults; renaming a key silently resets that value.
+- **One credit line is a literal.** The author's handle in `credits.gd` isn't a
+  translation key (names aren't translated) — keep it in sync with
+  `CREDITS.md` by hand.
 - **No audio.** Deliberate, and a stated project principle for now.
 
 ---

@@ -7,6 +7,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-30
+
+Packaging: the game now remembers you, explains itself and talks to you in
+your device's language.
+
+### Added
+
+- **Save file** (`user://save.cfg`, new `SaveState` autoload): settings, the
+  best run (time, stage, level, kills), the number of runs, earned unlocks and
+  whether the tutorial is done.
+- **Settings screen** from the Main Menu and the Pause menu: language,
+  fullscreen, retro pixel filter, screen shake, and Master / Music / Effects
+  volume (the audio buses exist; they stay silent until the audio pass).
+  Every change applies live and is saved.
+- **Frost unlocks** the first time you reach **stage 3** — a toast announces
+  it, and Character Select tells you the condition while she's locked.
+- **Best run on Game Over**: each stat that beat your record is marked
+  **NEW BEST**, and the best run so far is shown.
+- **Button prompts follow your device**: every hint names the gamepad button
+  ("A", "Start") or the key ("Enter", "F", "Esc") of whatever you used last,
+  in your language.
+- **First-run tutorial**: short tips (move, find the gate, start it, hold the
+  ring, close the door) until you first reach stage 2.
+- **Auto-pause** when the window loses focus or a controller disconnects.
+- **Credits screen** (Main Menu → Credits) with a licence page carrying the
+  Godot Engine MIT notice and its third-party components; `CREDITS.md` keeps
+  the same entries.
+
+### Changed
+
+- The pause menu is a list: Resume / Settings / Quit to Menu.
+- Character Select reopens on the fighter you last played.
+- Tests: every scene uses its own save file (never the player's);
+  `run_headless.sh` also fails on any `SCRIPT ERROR`, and CI runs that script.
+  New `smoke_save` test.
+
 ## [0.2.0] - 2026-11-30
 
 The slice becomes a stage-based run (Megabonk × Risk of Rain 2) and gets its
@@ -155,6 +191,7 @@ runs from a clean checkout with only Godot 4.3 installed.
 - No persistence: unlocks, settings and high scores are not saved yet.
 - Frost is permanently locked (content stub).
 
-[Unreleased]: https://github.com/cassiocouto/donk-donk-3d/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/cassiocouto/donk-donk-3d/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/cassiocouto/donk-donk-3d/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/cassiocouto/donk-donk-3d/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/cassiocouto/donk-donk-3d/releases/tag/v0.1.0
